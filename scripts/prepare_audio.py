@@ -10,6 +10,24 @@ SR = 48000
 DEFAULT_AUDIO = ROOT / "music" / "default_track_majik.aiff"
 DEFAULT_MAP = ROOT / "music" / "default_track_majik.beatmap.json"
 SCENE_LABELS = ["intro", "hero_drop", "highlights", "activity", "monthly", "themes", "posts", "milestones", "persona_montage", "outro"]
+END_FADE_SECONDS = 2.0
+END_HOLD_SECONDS = 0.5
+
+
+def fade_ending(x, period, fade_seconds=END_FADE_SECONDS):
+    """Fade over about 1.5–2s and land near silence on the final downbeat or phrase end."""
+    y = np.asarray(x, dtype=np.float32).copy()
+    fade = min(max(1.5, fade_seconds), 2.0, len(y) / SR)
+    hold = min(END_HOLD_SECONDS, max(0.0, fade - 1.5))
+    audible = max(0.05, fade - hold)
+    n_hold = min(len(y), int(round(hold * SR)))
+    n_audible = min(len(y) - n_hold, int(round(audible * SR)))
+    if n_audible > 1:
+        start = len(y) - n_hold - n_audible
+        y[start:start + n_audible] *= np.cos(np.linspace(0, np.pi / 2, n_audible))[:, None]
+    if n_hold:
+        y[-n_hold:] = 0
+    return y
 
 def load_audio(path):
     p = run(["ffmpeg","-v","error","-i",str(path),"-vn","-f","f32le","-ac","2","-ar",str(SR),"-"])
@@ -368,19 +386,17 @@ def main():
             n = min(len(y),int(0.01*SR))
             offset = int(round(leading*SR))
             y[offset:offset+n] *= np.linspace(0,1,len(y[offset:offset+n]))[:,None]
-        fade_len = 2.0 if trimmed else 0.08
-        n = min(len(y),int(fade_len*SR))
-        y[-n:] *= np.cos(np.linspace(0,np.pi/2,n))[:,None]
+        y = fade_ending(y, period)
         edit = {"source_start":round(edit_start,6),"source_drop":round(drop_src,6),
-                "leading_silence":round(leading,6),"trimmed":trimmed}
+                "leading_silence":round(leading,6),"trimmed":trimmed,
+                "end_fade_seconds": END_FADE_SECONDS}
         method = "Constant BPM grid fitted to detected beats; downbeats anchored to the detected drop"
         detected_beats = [round(b-edit_start,6) for b in info["source_beats"] if 0 <= b-edit_start < len(y)/SR]
         bm = {}
 
     if saved:
-        # Preserve the original ending; only remove a possible click at the very end.
-        n = min(len(y),int(0.8*SR))
-        y[-n:] *= np.cos(np.linspace(0,np.pi/2,n))[:,None]
+        y = fade_ending(y, period)
+        edit = {**edit, "end_fade_seconds": END_FADE_SECONDS}
 
     levels = master(y,dest)
     duration = len(y)/SR

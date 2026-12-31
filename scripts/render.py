@@ -10,6 +10,18 @@ def stream(cmd, cwd=None):
     if p.returncode:
         raise SystemExit(f"Command failed with exit code {p.returncode}: {cmd[0]}")
 
+def find_headless_shell():
+    roots = [
+        ROOT / "remotion" / "node_modules" / ".remotion" / "chrome-headless-shell",
+        Path.home() / ".remotion" / "chrome-headless-shell",
+    ]
+    found = []
+    for root in roots:
+        if root.is_dir():
+            found.extend(p for p in root.rglob("chrome-headless-shell") if p.is_file())
+            found.extend(p for p in root.rglob("chrome-headless-shell.exe") if p.is_file())
+    return str(sorted(found)[-1].resolve()) if found else None
+
 def find_browser(explicit=None):
     chosen = explicit or os.environ.get("REMOTION_BROWSER_EXECUTABLE")
     if chosen:
@@ -20,16 +32,15 @@ def find_browser(explicit=None):
         if found:
             return found
         raise SystemExit(f"Browser executable not found: {chosen}")
-    for name in ("chromium","chromium-browser","google-chrome","google-chrome-stable"):
+    shell = find_headless_shell()
+    if shell:
+        return shell
+    # System Chrome no longer supports the old headless mode Remotion needs.
+    # Prefer Chromium builds, then let Remotion download chrome-headless-shell.
+    for name in ("chromium","chromium-browser"):
         found = shutil.which(name)
         if found:
             return found
-    for candidate in (
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    ):
-        if Path(candidate).is_file():
-            return candidate
     return None  # Remotion downloads its own browser when needed.
 
 def preserve(path):
@@ -61,9 +72,9 @@ def main():
     ap.add_argument("--beat-map",help="Beat map for the prepared audio; default <work>/audio/beat_map.json")
     ap.add_argument("--out","--output-dir",dest="out",default="renders",help="Output directory (default: renders)")
     ap.add_argument("--format",choices=["vertical","square","both"],default="both")
-    ap.add_argument("--wordmark",help="Optional transparent PNG, SVG or WebP for the end card")
+    ap.add_argument("--wordmark",help="Optional transparent PNG, SVG or WebP shown as a persistent bottom-right overlay")
     ap.add_argument("--no-wordmark",action="store_true",help="Disable any configured wordmark")
-    ap.add_argument("--browser",help="Chrome/Chromium executable")
+    ap.add_argument("--browser",help="chrome-headless-shell or Chromium executable. Prefer the binary from: npx remotion browser ensure")
     ap.add_argument("--concurrency",type=int,default=4)
     ap.add_argument("--draft",action="store_true",help="Disable motion blur for a faster preview")
     ap.add_argument("--still",type=int,metavar="FRAME",help="Render a single PNG at this frame")

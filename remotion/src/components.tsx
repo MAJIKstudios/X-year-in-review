@@ -149,9 +149,10 @@ export const Brackets: React.FC<{ x: number; y: number; w: number; h: number; p:
 
 export const Header: React.FC<{ frame: number; w: number; fmt: Fmt; handle: string; year: number | string; index: number; total: number; clock: Clock; sceneStart: number }> = ({ frame, w, fmt, handle, year, index, total, clock, sceneStart }) => {
   const p = snap(frame, sceneStart + 1, 16, 200);
-  const top = fmt === "vertical" ? 150 : 36;
+  const top = fmt === "vertical" ? 156 : 52;
+  const inset = fmt === "vertical" ? 68 : 56;
   return (
-    <div style={{ position: "absolute", left: 64, right: 64, top, display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: fmt === "vertical" ? 30 : 26, color: MUTED, letterSpacing: 3, opacity: p, transform: `translateY(${(1 - p) * -30}px)` }}>
+    <div style={{ position: "absolute", left: inset, right: inset, top, display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: fmt === "vertical" ? 34 : 26, color: MUTED, letterSpacing: 3, opacity: p, transform: `translateY(${(1 - p) * -30}px)` }}>
       <div>
         <span style={{ color: WHITE }}>{year}</span> <span style={{ color: BLUE }}>//</span> <span>{handle}</span>
       </div>
@@ -163,13 +164,13 @@ export const Header: React.FC<{ frame: number; w: number; fmt: Fmt; handle: stri
 };
 
 export const Progress: React.FC<{ frame: number; w: number; h: number; fmt: Fmt; clock: Clock; hasWordmark?: boolean }> = ({ frame, w, h, fmt, clock, hasWordmark = false }) => {
-  const y = h - (fmt === "vertical" ? 110 : 46);
+  const y = h - (fmt === "vertical" ? 128 : 112);
   const bars = Math.max(1, Math.min(80, clock.bm.bars));
   const barLen = clock.barPeriod * FPS;
   const cur = (frame / Math.max(1, clock.totalFrames)) * bars;
   const gap = 6;
-  const x0 = 64;
-  const rightPad = fmt === "square" && hasWordmark ? 236 : 64;
+  const x0 = fmt === "vertical" ? 68 : 56;
+  const rightPad = hasWordmark ? (fmt === "vertical" ? 68 : 56) : x0;
   const bw = (w - x0 - rightPad - gap * (bars - 1)) / bars;
   return (
     <div style={{ position: "absolute", left: x0, top: y, display: "flex", gap }}>
@@ -190,7 +191,7 @@ export const Kicker: React.FC<{ frame: number; start: number; index: string; lab
   const line = easeOutExpo((frame - start - 2) / 8);
   return (
     <div style={{ position: "absolute", left: x, top: y, opacity: clamp01(p * 1.5), transform: `translateX(${(1 - p) * -80}px)` }}>
-      <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: size, letterSpacing: 5, color: CYAN }}>
+      <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: size, letterSpacing: 5, color: CYAN, lineHeight: 1 }}>
         {index} <span style={{ color: BLUE }}>//</span> <span style={{ color: WHITE }}>{label}</span>
       </div>
       <div style={{ marginTop: 10, height: 5, width: 220 * clamp01(line), background: CYAN }} />

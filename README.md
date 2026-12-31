@@ -14,7 +14,9 @@ Do not render until the data check passes, and do not deliver until the self-rev
 - **Node.js 18+** and npm
 - **ffmpeg** and **ffprobe** on PATH
 - **Python 3.10+** with **librosa**, **numpy**, and **scipy** (Pillow is optional, for contact sheets)
-- **Chromium** or Chrome for Remotion. Remotion can also download its own browser.
+- **Chromium Headless Shell** for Remotion. System Google Chrome no longer supports the old
+  headless mode and fails. After `npm ci --prefix remotion`, run `npx remotion browser ensure`
+  in `remotion/` and pass that `chrome-headless-shell` binary with `--browser`.
 - An X API bearer token for fetching posts, set as the environment variable `X_BEARER_TOKEN`.
   A bot can instead supply posts it retrieved through an approved X connector (see below).
 
@@ -23,9 +25,25 @@ From the repository root:
 ```bash
 npm ci --prefix remotion
 python3 -m pip install -r requirements.txt
+cd remotion && npx remotion browser ensure && cd ..
 ```
 
-Set `REMOTION_BROWSER_EXECUTABLE=/path/to/chrome` or pass `--browser` if you need a specific browser.
+```bash
+cd remotion
+npx remotion browser ensure
+# Prints a path like:
+# .../chrome-headless-shell-linux64/chrome-headless-shell
+```
+
+Pass that binary to the renderer:
+
+```bash
+python3 scripts/render.py --stats work/stats.json --work work --out renders --format both \
+  --browser /path/to/chrome-headless-shell
+```
+
+`REMOTION_BROWSER_EXECUTABLE` can point at the same file. If `--browser` is omitted, the renderer
+looks for a Remotion-managed `chrome-headless-shell` first.
 
 ## Quick test with the example
 
@@ -172,7 +190,8 @@ The viewer should think: that was my year, it was pretty cool, and I want to sha
 - Review featured posts and milestones. Choose positive moments the user would be happy to share.
   You may replace the generated milestones with up to three verified events from the user's year.
 - Make the **end card worth reposting**: a strong closing line, the user's handle, and an optional
-  small wordmark in the bottom-right corner.
+  small wordmark. When a wordmark is supplied, it stays in the bottom-right corner for the whole
+  video at about 0.8 opacity.
 - The default base is **true black `#000000`** with blue and white accents. Users may choose other
   accent colors.
 
@@ -235,10 +254,12 @@ Use `--format vertical` or `--format square` for one format, `--still FRAME` for
 or `--draft` for a faster preview without motion blur. Final delivery should use full-quality renders.
 
 **Rendering on the user's connected computer:** offer this when the user's computer is connected and
-faster. Ask permission first. Batch the whole job into one operation so the user approves it only
-once: copy the repository, `work/stats.json`, its check report, and prepared audio (excluding
-`node_modules` and raw posts), install dependencies, render both formats, run the review extraction,
-and copy the results back. Otherwise render on the bot's own machine.
+faster. Ask permission first. Each command on that computer needs approval, so batch setup and
+render into **one script**: copy the repository, `work/stats.json`, its check report, and prepared
+audio (excluding `node_modules` and raw posts), create the venv, install npm and Python
+dependencies, run `npx remotion browser ensure`, render both formats with that
+`chrome-headless-shell`, extract review frames, and copy the results back. A first run should take
+one or two approvals instead of several failed retries. Otherwise render on the bot's own machine.
 
 ### e. SELF-REVIEW loop
 
@@ -260,8 +281,11 @@ and copy the results back. Otherwise render on the bot's own machine.
    - every number and claim on screen matches `stats.json`;
    - the source label is present when using public post data;
    - the base background is true black unless the user chose another color;
-   - the wordmark, if any, is small and confined to the bottom-right corner of the end card;
-   - the music and visuals hit the drop together, and the ending does not cut off abruptly;
+   - the wordmark, if any, is a small persistent bottom-right overlay at about 0.8 opacity, clear of
+     the progress bar and cards;
+   - cards, tiles, and text blocks stay inside 60px margins on vertical and 48px on square;
+   - the music and visuals hit the drop together, the soundtrack fades over about 1.5–2 seconds,
+     the last half-second is near silence, and the end card is held through that fade;
    - loudness is about **−14 LUFS** and true peak is **≤ −1 dBTP**.
 
 3. Run a **video-review pass** on the full video as well, if a video understanding tool is available.
