@@ -1,0 +1,19 @@
+{
+  "brand": {
+    "website": "",
+    "wordmark": "",
+    "wordmark_text": ""
+  },
+  "colors": {
+    "background": "#000000",
+    "primary": "#2F7BFF",
+    "primary_bright": "#56ACFF",
+    "accent": "#00E5FF",
+    "text": "#FFFFFF",
+    "muted": "#8A9BB8"
+  },
+  "copy": {
+    "intro_kicker": "YOUR YEAR ON X",
+    "end_title": "THAT WAS A GREAT YEAR"
+  }
+}

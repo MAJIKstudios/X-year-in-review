@@ -1,0 +1,52 @@
+# Dependencies and rendering
+node_modules/
+renders/
+out/
+.cache/
+.remotion/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Private working data and raw API dumps
+work/
+/data/
+raw/
+**/raw/
+all_posts*.json
+originals*.json
+classified_*.json
+raw_posts*.json
+posts.json
+reposts*.json
+search_*.json
+pages_*.json
+includes*.json
+stats.json
+stats.check.json
+*.check.json
+analytics.json
+analytics/
+review/
+
+# Generated media
+remotion/public/audio/
+remotion/public/assets/
+*.mp4
+*.mov
+*.wav
+*.m4a
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS
+.DS_Store
+Thumbs.db

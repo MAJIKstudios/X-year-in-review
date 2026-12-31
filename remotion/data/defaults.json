@@ -1,0 +1,35 @@
+{
+  "stats": {
+    "brand": {
+      "handle": "",
+      "name_primary": "",
+      "website": "",
+      "year": ""
+    },
+    "colors": {
+      "background": "#000000"
+    },
+    "copy": {
+      "intro_teasers": [],
+      "marquee": [],
+      "montage": []
+    },
+    "analytics": {},
+    "totals": {},
+    "rhythm": {
+      "monthly": []
+    },
+    "themes": [],
+    "featured_posts": [],
+    "milestones": [],
+    "persona": {}
+  },
+  "beatMap": {
+    "duration": 80,
+    "tempo": 120,
+    "beat_period": 0.5,
+    "bar_period": 2,
+    "bars": 40,
+    "drop": 8
+  }
+}

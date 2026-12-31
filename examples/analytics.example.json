@@ -1,0 +1,15 @@
+{
+  "handle": "your_handle",
+  "year": 2026,
+  "range_label": "2026-01-01 to 2026-12-31",
+  "metrics": {
+    "impressions": null,
+    "engagements": null,
+    "likes": null,
+    "replies_received": null,
+    "reposts": null,
+    "bookmarks": null,
+    "profile_visits": null,
+    "shares": null
+  }
+}

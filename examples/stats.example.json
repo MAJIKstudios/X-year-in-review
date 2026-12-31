@@ -1,0 +1,459 @@
+{
+  "schema_version": 1,
+  "brand": {
+    "name_primary": "MAJIK",
+    "handle": "@MAJIK_LoEP",
+    "website": "",
+    "year": 2026,
+    "timezone": "America/Chicago"
+  },
+  "colors": {
+    "background": "#000000",
+    "primary": "#2F7BFF",
+    "primary_bright": "#56ACFF",
+    "accent": "#00E5FF",
+    "text": "#FFFFFF",
+    "muted": "#8A9BB8"
+  },
+  "scope": {
+    "year": 2026,
+    "timezone": "America/Chicago",
+    "start": "2026-01-01T00:00:00-06:00",
+    "end_exclusive": "2027-01-01T00:00:00-06:00",
+    "includes_types": [
+      "original",
+      "quote",
+      "reply"
+    ],
+    "excludes_types": [
+      "repost"
+    ],
+    "replies_included": true,
+    "reposts_excluded": 0,
+    "edit_versions_collapsed": 10,
+    "classification_source": "archive_non_reply_search",
+    "complete": true,
+    "year_to_date": true
+  },
+  "source": {
+    "headline_type": "x_analytics",
+    "headline_label": "X Analytics",
+    "headline_totals": "User-provided X Analytics Overview",
+    "activity": "X posts and replies, with edited posts collapsed to their latest version; reposts excluded.",
+    "analytics_range": "12/31/2025 - 12/31/2026"
+  },
+  "analytics": {
+    "impressions": 982900,
+    "impressions_display": "982.9K",
+    "engagements": 13700,
+    "engagements_display": "13.7K",
+    "likes": 10100,
+    "likes_display": "10.1K",
+    "replies_received": 1400,
+    "replies_received_display": "1.4K",
+    "reposts": 460,
+    "reposts_display": "460",
+    "bookmarks": 289,
+    "bookmarks_display": "289",
+    "profile_visits": 1300,
+    "profile_visits_display": "1.3K",
+    "shares": 74,
+    "shares_display": "74",
+    "chart_notes": {
+      "biggest_impression_day": {
+        "approx_impressions": 110000,
+        "display": "~110K",
+        "when": "late Jan / early Feb 2026"
+      }
+    }
+  },
+  "public_post_sums": {
+    "impressions": 970986,
+    "likes": 9342,
+    "replies_received": 1466,
+    "reposts": 296,
+    "bookmarks": 227,
+    "quotes_received": 58
+  },
+  "cross_check": [
+    {
+      "metric": "impressions",
+      "api_per_post_sum": 970986,
+      "analytics": 982900,
+      "gap_pct": -1.21,
+      "flag_over_10pct": false
+    },
+    {
+      "metric": "likes",
+      "api_per_post_sum": 9342,
+      "analytics": 10100,
+      "gap_pct": -7.5,
+      "flag_over_10pct": false
+    },
+    {
+      "metric": "replies_received",
+      "api_per_post_sum": 1466,
+      "analytics": 1400,
+      "gap_pct": 4.71,
+      "flag_over_10pct": false
+    },
+    {
+      "metric": "reposts",
+      "api_per_post_sum": 296,
+      "analytics": 460,
+      "gap_pct": -35.65,
+      "flag_over_10pct": true
+    },
+    {
+      "metric": "bookmarks",
+      "api_per_post_sum": 227,
+      "analytics": 289,
+      "gap_pct": -21.45,
+      "flag_over_10pct": true
+    }
+  ],
+  "totals": {
+    "posts_including_replies": 3246,
+    "by_type": {
+      "original": 226,
+      "quote": 212,
+      "reply": 2808
+    },
+    "active_days": 306,
+    "with_media": 248
+  },
+  "rhythm": {
+    "monthly": [
+      {
+        "month": 1,
+        "label": "Jan",
+        "posts": 65,
+        "original": 3,
+        "quote": 7,
+        "reply": 55
+      },
+      {
+        "month": 2,
+        "label": "Feb",
+        "posts": 183,
+        "original": 14,
+        "quote": 8,
+        "reply": 161
+      },
+      {
+        "month": 3,
+        "label": "Mar",
+        "posts": 410,
+        "original": 32,
+        "quote": 21,
+        "reply": 357
+      },
+      {
+        "month": 4,
+        "label": "Apr",
+        "posts": 240,
+        "original": 20,
+        "quote": 8,
+        "reply": 212
+      },
+      {
+        "month": 5,
+        "label": "May",
+        "posts": 256,
+        "original": 15,
+        "quote": 7,
+        "reply": 234
+      },
+      {
+        "month": 6,
+        "label": "Jun",
+        "posts": 121,
+        "original": 10,
+        "quote": 4,
+        "reply": 107
+      },
+      {
+        "month": 7,
+        "label": "Jul",
+        "posts": 425,
+        "original": 35,
+        "quote": 19,
+        "reply": 371
+      },
+      {
+        "month": 8,
+        "label": "Aug",
+        "posts": 189,
+        "original": 16,
+        "quote": 9,
+        "reply": 164
+      },
+      {
+        "month": 9,
+        "label": "Sep",
+        "posts": 43,
+        "original": 4,
+        "quote": 1,
+        "reply": 38
+      },
+      {
+        "month": 10,
+        "label": "Oct",
+        "posts": 178,
+        "original": 32,
+        "quote": 27,
+        "reply": 119
+      },
+      {
+        "month": 11,
+        "label": "Nov",
+        "posts": 621,
+        "original": 29,
+        "quote": 59,
+        "reply": 533
+      },
+      {
+        "month": 12,
+        "label": "Dec",
+        "posts": 515,
+        "original": 16,
+        "quote": 42,
+        "reply": 457
+      }
+    ],
+    "busiest_month": {
+      "month": 11,
+      "label": "Nov",
+      "posts": 621
+    },
+    "busiest_weekday": {
+      "day": "Tuesday",
+      "posts": 577
+    },
+    "busiest_hour": {
+      "hour": 21,
+      "label": "9 PM",
+      "posts": 261,
+      "timezone": "America/Chicago",
+      "timezone_label": "CT"
+    },
+    "weekday_distribution": {
+      "Monday": 526,
+      "Tuesday": 577,
+      "Wednesday": 513,
+      "Thursday": 483,
+      "Friday": 414,
+      "Saturday": 415,
+      "Sunday": 318
+    },
+    "hour_distribution": {
+      "0": 157,
+      "1": 139,
+      "2": 68,
+      "3": 19,
+      "4": 4,
+      "5": 1,
+      "6": 7,
+      "7": 38,
+      "8": 107,
+      "9": 130,
+      "10": 126,
+      "11": 176,
+      "12": 200,
+      "13": 211,
+      "14": 146,
+      "15": 136,
+      "16": 129,
+      "17": 206,
+      "18": 192,
+      "19": 221,
+      "20": 191,
+      "21": 261,
+      "22": 219,
+      "23": 162
+    },
+    "longest_streak_days": 80,
+    "longest_streak_range": [
+      "2026-02-02",
+      "2026-04-22"
+    ],
+    "peak_activity_day": {
+      "date": "2026-11-02",
+      "posts": 62
+    },
+    "includes_replies": true
+  },
+  "themes": [
+    {
+      "name": "AI & Bots",
+      "posts": 614
+    },
+    {
+      "name": "Music",
+      "posts": 162
+    },
+    {
+      "name": "Tech & Engineering",
+      "posts": 132
+    },
+    {
+      "name": "Game Dev",
+      "posts": 80
+    },
+    {
+      "name": "Philosophy & Culture",
+      "posts": 58
+    }
+  ],
+  "featured_posts": [
+    {
+      "text": "I read the controller was also managing ground operations. So he was tower, ground, managing overlapping emergencies, and fatigued from...",
+      "date_label": "MAR 23, 2026"
+    },
+    {
+      "text": "PlayStation Network (PSN) seems to be struggling today. The store, cloud game libraries, and online features appear to be down currently.",
+      "date_label": "NOV 18, 2026"
+    },
+    {
+      "text": "I'm fully team SpaceX. But I hate this for Blue Origin. Really do. We need all of these space flight companies to do well.",
+      "date_label": "MAY 28, 2026"
+    }
+  ],
+  "milestones": [
+    {
+      "date": "2026-03-23",
+      "date_label": "MAR 23",
+      "title": "Your biggest moment",
+      "detail": "One post reached 129,846 impressions."
+    },
+    {
+      "date": "2026-04-22",
+      "date_label": "APR 22",
+      "title": "80-day streak",
+      "detail": "You showed up 80 consecutive days."
+    },
+    {
+      "date": "2026-11-02",
+      "date_label": "NOV 2",
+      "title": "Your most active day",
+      "detail": "You shared 62 posts and replies in a single day."
+    }
+  ],
+  "persona": {
+    "title": "THE CONVERSATIONALIST",
+    "evidence": "3,246 posts and replies across 306 active days, with an 80-day streak, reaching nearly 1M impressions."
+  },
+  "copy": {
+    "intro_kicker": "YOUR 2026 ON X",
+    "intro_teasers": [
+      "982.9K IMPRESSIONS",
+      "3,246 POSTS + REPLIES",
+      "306 ACTIVE DAYS",
+      "80-DAY STREAK"
+    ],
+    "intro_words": [
+      "READY",
+      "FOR",
+      "YOUR",
+      "YEAR?"
+    ],
+    "hero_label": "IMPRESSIONS",
+    "hero_caption": "NEARLY 1 MILLION IMPRESSIONS",
+    "marquee": [
+      "982.9K IMPRESSIONS",
+      "13.7K ENGAGEMENTS",
+      "10.1K LIKES",
+      "3,246 POSTS + REPLIES",
+      "@MAJIK_LoEP",
+      "2026"
+    ],
+    "montage": [
+      {
+        "value": "982.9K",
+        "label": "IMPRESSIONS"
+      },
+      {
+        "value": "13.7K",
+        "label": "ENGAGEMENTS"
+      },
+      {
+        "value": "10.1K",
+        "label": "LIKES"
+      },
+      {
+        "value": "1.4K",
+        "label": "REPLIES RECEIVED"
+      },
+      {
+        "value": "460",
+        "label": "REPOSTS"
+      },
+      {
+        "value": "3,246",
+        "label": "POSTS + REPLIES"
+      },
+      {
+        "value": "306",
+        "label": "ACTIVE DAYS"
+      },
+      {
+        "value": "80",
+        "label": "DAY STREAK"
+      },
+      {
+        "value": "NEARLY 1M",
+        "label": "IMPRESSIONS IN 2026"
+      }
+    ],
+    "end_title": "SEE YOU IN 2027",
+    "end_line": "NEARLY 1 MILLION IMPRESSIONS. WHAT A YEAR.",
+    "hero_tiles": [
+      {
+        "value": "13.7K",
+        "label": "ENGAGEMENTS",
+        "metric": "engagements"
+      },
+      {
+        "value": "10.1K",
+        "label": "LIKES",
+        "metric": "likes"
+      },
+      {
+        "value": "1.4K",
+        "label": "REPLIES RECEIVED",
+        "metric": "replies_received"
+      },
+      {
+        "value": "460",
+        "label": "REPOSTS",
+        "metric": "reposts"
+      }
+    ],
+    "highlights": [
+      {
+        "value": "~110K",
+        "label": "BIGGEST DAY",
+        "sub": "IMPRESSIONS · LATE JAN / EARLY FEB 2026",
+        "accent": true
+      },
+      {
+        "value": "1.3K",
+        "label": "PROFILE VISITS",
+        "sub": "PEOPLE CHECKING YOU OUT"
+      },
+      {
+        "value": "289",
+        "label": "BOOKMARKS",
+        "sub": "SAVED BY OTHERS"
+      },
+      {
+        "value": "74",
+        "label": "SHARES",
+        "sub": "SENT TO SOMEONE"
+      }
+    ],
+    "posts_title": "YOUR STANDOUT MOMENTS"
+  },
+  "warnings": [],
+  "example_note": "Public example using aggregate statistics and selected posts by the example account. Third-party content has been removed."
+}
