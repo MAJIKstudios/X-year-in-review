@@ -149,7 +149,7 @@ export const Brackets: React.FC<{ x: number; y: number; w: number; h: number; p:
 
 export const Header: React.FC<{ frame: number; w: number; fmt: Fmt; handle: string; year: number | string; index: number; total: number; clock: Clock; sceneStart: number }> = ({ frame, w, fmt, handle, year, index, total, clock, sceneStart }) => {
   const p = snap(frame, sceneStart + 1, 16, 200);
-  const top = fmt === "vertical" ? 150 : 54;
+  const top = fmt === "vertical" ? 150 : 36;
   return (
     <div style={{ position: "absolute", left: 64, right: 64, top, display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: MONO, fontSize: fmt === "vertical" ? 30 : 26, color: MUTED, letterSpacing: 3, opacity: p, transform: `translateY(${(1 - p) * -30}px)` }}>
       <div>
@@ -162,14 +162,15 @@ export const Header: React.FC<{ frame: number; w: number; fmt: Fmt; handle: stri
   );
 };
 
-export const Progress: React.FC<{ frame: number; w: number; h: number; fmt: Fmt; clock: Clock }> = ({ frame, w, h, fmt, clock }) => {
+export const Progress: React.FC<{ frame: number; w: number; h: number; fmt: Fmt; clock: Clock; hasWordmark?: boolean }> = ({ frame, w, h, fmt, clock, hasWordmark = false }) => {
   const y = h - (fmt === "vertical" ? 110 : 46);
   const bars = Math.max(1, Math.min(80, clock.bm.bars));
   const barLen = clock.barPeriod * FPS;
   const cur = (frame / Math.max(1, clock.totalFrames)) * bars;
   const gap = 6;
   const x0 = 64;
-  const bw = (w - 128 - gap * (bars - 1)) / bars;
+  const rightPad = fmt === "square" && hasWordmark ? 236 : 64;
+  const bw = (w - x0 - rightPad - gap * (bars - 1)) / bars;
   return (
     <div style={{ position: "absolute", left: x0, top: y, display: "flex", gap }}>
       {Array.from({ length: bars }, (_, i) => {

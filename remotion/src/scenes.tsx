@@ -33,6 +33,22 @@ const peakHourLabel = (r: any) => {
   return [peak.label, peak.timezone_label ?? ""].filter(Boolean).join(" ");
 };
 
+const cleanPostExcerpt = (raw: string): string => {
+  const text = String(raw ?? "").trim().replace(/\s+/g, " ");
+  if (!text) return "";
+  if (/(?:…|\.\.\.)$/.test(text)) {
+    const stripped = text.replace(/(?:…|\.\.\.)$/, "").trim();
+    const lastSent = Math.max(stripped.lastIndexOf(". "), stripped.lastIndexOf("! "), stripped.lastIndexOf("? "), stripped.endsWith(".") ? stripped.length - 1 : -1);
+    if (lastSent >= stripped.length * 0.4) {
+      return stripped.slice(0, lastSent + 1).trim();
+    }
+    const lastSpace = stripped.lastIndexOf(" ");
+    if (lastSpace > 0) return stripped.slice(0, lastSpace).replace(/[,;:\-]+$/, "").trim();
+    return stripped;
+  }
+  return text;
+};
+
 // ============================================================ 1 INTRO
 export const Intro: React.FC<SceneProps> = (p) => {
   const { frame, w, h, fmt, stats, clock } = p;
@@ -56,8 +72,8 @@ export const Intro: React.FC<SceneProps> = (p) => {
   const cb = Math.floor(clock.beatAt(frame) + 1e-6) - (p.sb + 12);
   const showCount = frame >= b(12);
   const cp = snap(frame, b(12 + Math.max(0, cb)), 10, 280);
-  const yearSize = v ? 560 : 400;
-  const cy = v ? h * 0.36 : h * 0.36;
+  const yearSize = v ? 560 : 330;
+  const cy = v ? h * 0.36 : h * 0.20;
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <HollowText text={C("intro_background")} frame={frame} size={v ? 420 : 320} y={v ? h * 0.12 : 20} w={w} opacity={0.2} drift={0.9} />
@@ -66,11 +82,11 @@ export const Intro: React.FC<SceneProps> = (p) => {
         <>
           <div style={{ position: "absolute", left: 0, top: cy, width: w, textAlign: "center", fontFamily: DISPLAY, fontSize: yearSize, lineHeight: 0.9, color: WHITE, opacity: clamp01(yp * 2), transform: `scale(${yScale})`, textShadow: `0 0 60px ${T("primary", 0.7, "47,123,255")}` }}>{year}</div>
           <Brackets x={cx - (v ? 440 : 340)} y={cy - 30} w={v ? 880 : 680} h={yearSize + 50} p={bp} />
-          <div style={{ position: "absolute", left: 0, top: cy + yearSize + 70, width: w, textAlign: "center", fontFamily: MONO, fontWeight: 700, fontSize: fit(handle, v ? 64 : 52, w - 100, 0.67), letterSpacing: 6, color: BLUE_BRIGHT, opacity: clamp01(hp * 2), transform: `translateY(${(1 - hp) * 60}px)` }}>{handle}</div>
-          <div style={{ position: "absolute", left: 0, top: cy + yearSize + (v ? 190 : 160), width: w, textAlign: "center", fontFamily: DISPLAY, fontSize: v ? 150 : 116, color: CYAN, opacity: clamp01(wp * 2), transform: `scale(${lerp(1.6, 1, Math.min(wp, 1.05))})`, letterSpacing: 4 }}>{C("intro_kicker")}</div>
+          <div style={{ position: "absolute", left: 0, top: cy + yearSize + (v ? 70 : 48), width: w, textAlign: "center", fontFamily: MONO, fontWeight: 700, fontSize: fit(handle, v ? 64 : 46, w - 100, 0.67), letterSpacing: 6, color: BLUE_BRIGHT, opacity: clamp01(hp * 2), transform: `translateY(${(1 - hp) * 60}px)` }}>{handle}</div>
+          <div style={{ position: "absolute", left: 0, top: cy + yearSize + (v ? 190 : 122), width: w, textAlign: "center", fontFamily: DISPLAY, fontSize: v ? 150 : 96, color: CYAN, opacity: clamp01(wp * 2), transform: `scale(${lerp(1.6, 1, Math.min(wp, 1.05))})`, letterSpacing: 4 }}>{C("intro_kicker")}</div>
           {teaser && (
-            <div style={{ position: "absolute", left: 0, top: cy + yearSize + (v ? 420 : 330), width: w, display: "flex", justifyContent: "center" }}>
-              <div style={{ padding: v ? "22px 54px" : "16px 44px", border: `4px solid ${BLUE_BRIGHT}`, background: `${T("deep", 0.9, "10,24,60")}`, fontFamily: DISPLAY, fontSize: v ? 92 : 72, color: WHITE, transform: `scale(${lerp(1.4, 1, Math.min(tpop, 1.05))})`, opacity: clamp01(tpop * 2), boxShadow: `0 0 50px ${T("primary", 0.45, "47,123,255")}` }}>{teaser}</div>
+            <div style={{ position: "absolute", left: 0, top: cy + yearSize + (v ? 420 : 244), width: w, display: "flex", justifyContent: "center" }}>
+              <div style={{ padding: v ? "22px 54px" : "12px 38px", border: `4px solid ${BLUE_BRIGHT}`, background: `${T("deep", 0.9, "10,24,60")}`, fontFamily: DISPLAY, fontSize: v ? 92 : 60, color: WHITE, transform: `scale(${lerp(1.4, 1, Math.min(tpop, 1.05))})`, opacity: clamp01(tpop * 2), boxShadow: `0 0 50px ${T("primary", 0.45, "47,123,255")}` }}>{teaser}</div>
             </div>
           )}
         </>
@@ -167,11 +183,11 @@ export const BigNumbers: React.FC<SceneProps> = (p) => {
         const y = v ? 560 + i * (ch + 30) : 330 + Math.floor(i / 2) * (ch + 30);
         const fromLeft = i % 2 === 0;
         return (
-          <div key={i} style={{ position: "absolute", left: x, top: y, width: cw, height: ch, background: c.accent ? `linear-gradient(90deg, ${T("midaccent", 0.75, "0,110,140")}, ${T("deep", 0.95, "8,20,50")})` : CARD_BG, border: "3px solid " + (c.accent ? CYAN : BLUE), opacity: clamp01(pr * 2), transform: "translateX(" + ((1 - pr) * (fromLeft ? -1100 : 1100)) + "px)", overflow: "hidden", display: "flex", alignItems: "center", padding: v ? "0 50px" : "20px 30px", boxSizing: "border-box", gap: v ? 50 : 4, flexDirection: v ? "row" : "column", justifyContent: "center" }}>
-            <div style={{ fontFamily: DISPLAY, fontSize: v ? 180 : 150, color: c.accent ? CYAN : WHITE, lineHeight: 1, minWidth: v ? 340 : undefined, whiteSpace: "nowrap" }}>{c.value}</div>
-            <div style={{ textAlign: v ? "left" : "center" }}>
-              <div style={{ fontFamily: DISPLAY, fontSize: v ? 70 : 56, color: WHITE, letterSpacing: 1, whiteSpace: "nowrap" }}>{c.label}</div>
-              <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: v ? 30 : 25, color: BLUE_BRIGHT, letterSpacing: 3, marginTop: 8 }}>{c.sub}</div>
+          <div key={i} style={{ position: "absolute", left: x, top: y, width: cw, height: ch, background: c.accent ? `linear-gradient(90deg, ${T("midaccent", 0.75, "0,110,140")}, ${T("deep", 0.95, "8,20,50")})` : CARD_BG, border: "3px solid " + (c.accent ? CYAN : BLUE), opacity: clamp01(pr * 2), transform: "translateX(" + ((1 - pr) * (fromLeft ? -1100 : 1100)) + "px)", overflow: "hidden", display: "flex", alignItems: "center", padding: v ? "0 44px" : "14px 24px", boxSizing: "border-box", gap: v ? 36 : 4, flexDirection: v ? "row" : "column", justifyContent: v ? "flex-start" : "center" }}>
+            <div style={{ fontFamily: DISPLAY, fontSize: v ? fit(String(c.value), 160, 340, 0.44) : 128, color: c.accent ? CYAN : WHITE, lineHeight: 1, minWidth: v ? 340 : undefined, flexShrink: 0, textAlign: v ? "center" : undefined, whiteSpace: "nowrap" }}>{c.value}</div>
+            <div style={{ textAlign: v ? "left" : "center", minWidth: 0, flex: v ? 1 : undefined }}>
+              <div style={{ fontFamily: DISPLAY, fontSize: v ? 70 : 50, color: WHITE, letterSpacing: 1, whiteSpace: "nowrap" }}>{c.label}</div>
+              <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: v ? 36 : 26, color: BLUE_BRIGHT, letterSpacing: v ? 1.5 : 1, lineHeight: 1.15, marginTop: 6 }}>{c.sub}</div>
             </div>
           </div>
         );
@@ -198,7 +214,7 @@ export const Activity: React.FC<SceneProps> = (p) => {
     { label: C("originals"), n: bt.original ?? 0, color: BLUE_BRIGHT },
     { label: C("quotes"), n: bt.quote ?? 0, color: BLUE },
   ];
-  const barW = v ? 920 : 940;
+  const barW = v ? 960 : 960;
   const barX = (w - barW) / 2;
   const barY = v ? 1000 : 560;
   const bp = easeOutExpo((frame - beatFrame(p, 6)) / 12);
@@ -224,9 +240,9 @@ export const Activity: React.FC<SceneProps> = (p) => {
         {segs.map((s, i) => {
           const lp = snap(frame, beatFrame(p, 7 + i), 13, 240);
           return (
-            <div key={i} style={{ opacity: clamp01(lp * 2), transform: "translateY(" + ((1 - lp) * 30) + "px)", display: "flex", alignItems: "center", gap: 14, whiteSpace: "nowrap" }}>
-              <div style={{ width: 26, height: 26, background: s.color, flexShrink: 0 }} />
-              <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: v ? 34 : 30, color: WHITE, letterSpacing: 1 }}>{fmtInt(s.n)} {s.label}</div>
+            <div key={i} style={{ opacity: clamp01(lp * 2), transform: "translateY(" + ((1 - lp) * 30) + "px)", display: "flex", alignItems: "center", gap: 10, whiteSpace: "nowrap" }}>
+              <div style={{ width: 22, height: 22, background: s.color, flexShrink: 0 }} />
+              <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: v ? 37 : 31, color: WHITE, letterSpacing: 0.5 }}>{fmtInt(s.n)} {s.label}</div>
             </div>
           );
         })}
@@ -273,16 +289,18 @@ export const Monthly: React.FC<SceneProps> = (p) => {
       <Title frame={frame} start={p.start + 2} text={best ? C("monthly_title", { month: MONTHS_FULL[best] ?? best }) : C("monthly_empty_title")} x={80} y={v ? 330 : 160} size={v ? 104 : 92} w={w - 160} />
       {!v && <div style={{ position: "absolute", left: x0, top: 960, fontFamily: MONO, fontWeight: 700, fontSize: v ? 32 : 26, color: MUTED, letterSpacing: 3 }}>{C("monthly_axis")}</div>}
       {months.map((m, i) => {
-        const st = beatFrame(p, 3 + i * 0.5);
-        const pr = frame < st ? 0 : easeOutBack(clamp01((frame - st) / 9), 1.6);
-        const bh = (m.posts / max) * chartH * pr;
+        const st = beatFrame(p, 1.0 + i * 0.25);
+        const pr = frame < st ? 0 : easeOutBack(clamp01((frame - st) / 7), 1.4);
+        const rawBh = (m.posts / max) * chartH * pr;
+        const bh = pr > 0 ? Math.max(10, rawBh) : 0;
         const isBest = m.label === best;
         const x = x0 + i * (bw + gap);
+        const lblOp = clamp01((pr - 0.25) / 0.45);
         return (
           <div key={i}>
-            <div style={{ position: "absolute", left: x, top: y0 + chartH - bh, width: bw, height: Math.max(0, bh), background: isBest ? `linear-gradient(180deg, ${CYAN}, ${BLUE})` : `linear-gradient(180deg, ${BLUE_BRIGHT}, ${BLUE_DEEP})`, boxShadow: isBest ? `0 0 40px ${T("accent", 0.6, "0,229,255")}` : undefined }} />
-            {pr > 0.8 && (
-              <div style={{ position: "absolute", left: x - 14, top: y0 + chartH - bh - (v ? 52 : 44), width: bw + 28, textAlign: "center", fontFamily: MONO, fontWeight: 700, fontSize: v ? 30 : 26, color: isBest ? CYAN : WHITE }}>{m.posts}</div>
+            <div style={{ position: "absolute", left: x, top: y0 + chartH - bh, width: bw, height: bh, background: isBest ? `linear-gradient(180deg, ${CYAN}, ${BLUE})` : `linear-gradient(180deg, ${BLUE_BRIGHT}, ${BLUE_DEEP})`, boxShadow: isBest ? `0 0 40px ${T("accent", 0.6, "0,229,255")}` : undefined }} />
+            {lblOp > 0 && (
+              <div style={{ position: "absolute", left: x - 14, top: y0 + chartH - bh - (v ? 50 : 42), width: bw + 28, textAlign: "center", fontFamily: MONO, fontWeight: 700, fontSize: v ? 32 : 26, color: isBest ? CYAN : WHITE, opacity: lblOp }}>{m.posts}</div>
             )}
             <div style={{ position: "absolute", left: x - 10, top: y0 + chartH + 16, width: bw + 20, textAlign: "center", fontFamily: MONO, fontWeight: 700, fontSize: v ? 30 : 26, color: isBest ? CYAN : MUTED }}>{m.label.toUpperCase()}</div>
           </div>
@@ -295,11 +313,11 @@ export const Monthly: React.FC<SceneProps> = (p) => {
             { v: (stats.rhythm?.busiest_weekday?.day ?? "").toUpperCase(), l: C("weekday") },
             { v: peakHourLabel(stats.rhythm), l: C("peak_hour") },
           ].map((c, i) => {
-            const sp = snap(frame, beatFrame(p, 11), 12, 240);
+            const sp = snap(frame, beatFrame(p, 6), 12, 240);
             return (
               <div key={i} style={{ flex: "1 1 0", minWidth: 0, overflow: "hidden", height: 220, border: `3px solid ${i ? BLUE : CYAN}`, background: CARD_BG, opacity: clamp01(sp * 2), transform: `translateY(${(1 - sp) * 80}px)`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
                 <div style={{ fontFamily: DISPLAY, fontSize: 96, color: WHITE }}>{c.v}</div>
-                <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 30, color: BLUE_BRIGHT, letterSpacing: 1, whiteSpace: "nowrap" }}>{c.l}</div>
+                <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 34, color: BLUE_BRIGHT, letterSpacing: 1, whiteSpace: "nowrap" }}>{c.l}</div>
               </div>
             );
           })}
@@ -354,36 +372,37 @@ export const Posts: React.FC<SceneProps> = (p) => {
   const posts: any[] = (stats.featured_posts ?? []).slice(0, 3);
   const handle = stats.brand?.handle ?? "";
   const cw = v ? 940 : 960;
-  const ch = v ? 360 : 222;
+  const ch = v ? 372 : 212;
   const x0 = (w - cw) / 2;
-  const y0 = v ? 530 : 336;
+  const y0 = v ? 560 : 316;
   return (
     <div style={{ position: "absolute", inset: 0 }}>
-      <HollowText text={C("posts_background")} frame={frame} size={v ? 760 : 520} y={v ? 900 : 360} w={w} opacity={0.16} drift={0.8} />
-      <Kicker frame={frame} start={p.start + 1} index="07" label={C("posts_kicker")} x={80} y={v ? 240 : 100} />
-      <Title frame={frame} start={p.start + 2} text={C("posts_title")} x={80} y={v ? 330 : 160} size={v ? 116 : 90} w={w - 160} />
+      <HollowText text={C("posts_background")} frame={frame} size={v ? 560 : 400} y={v ? 900 : 360} w={w} opacity={0.16} drift={0.8} />
+      <Kicker frame={frame} start={p.start + 1} index="07" label={C("posts_kicker")} x={80} y={v ? 235 : 98} />
+      <Title frame={frame} start={p.start + 2} text={C("posts_title")} x={80} y={v ? 315 : 152} size={v ? 104 : 80} w={w - 160} />
       {posts.map((post, i) => {
-        const st = beatFrame(p, 3 + i * 3);
+        const st = beatFrame(p, 1.5 + i * 2.5);
         const pr = snap(frame, st, 13, 220);
-        const y = y0 + i * (ch + (v ? 26 : 14));
+        const y = y0 + i * (ch + (v ? 24 : 12));
         const isReply = post.type === "reply";
+        const bodyText = cleanPostExcerpt(post.text);
         return (
-          <div key={i} style={{ position: "absolute", left: x0, top: y, width: cw, height: ch, background: CARD_BG, border: `3px solid ${i === 0 ? CYAN : BLUE}`, borderRadius: 28, opacity: clamp01(pr * 2), transform: `translateX(${(1 - pr) * (i % 2 ? 900 : -900)}px) rotate(${(1 - pr) * (i % 2 ? 3 : -3)}deg)`, padding: v ? "30px 40px" : "18px 32px", boxSizing: "border-box", overflow: "hidden", boxShadow: i === 0 ? `0 0 50px ${T("accent", 0.25, "0,229,255")}` : undefined }}>
+          <div key={i} style={{ position: "absolute", left: x0, top: y, width: cw, height: ch, background: CARD_BG, border: `3px solid ${i === 0 ? CYAN : BLUE}`, borderRadius: 28, opacity: clamp01(pr * 2), transform: `translateX(${(1 - pr) * (i % 2 ? 900 : -900)}px) rotate(${(1 - pr) * (i % 2 ? 3 : -3)}deg)`, padding: v ? "28px 38px" : "16px 30px", boxSizing: "border-box", overflow: "hidden", boxShadow: i === 0 ? `0 0 50px ${T("accent", 0.25, "0,229,255")}` : undefined }}>
             <div style={{ position: "absolute", left: 0, top: 0, right: 0, height: 8, background: i === 0 ? CYAN : BLUE_BRIGHT }} />
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-                <div style={{ width: v ? 70 : 54, height: v ? 70 : 54, borderRadius: 40, background: BLUE, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: DISPLAY, fontSize: v ? 44 : 34, color: WHITE }}>{String(stats.brand?.name_primary || handle.replace(/^@/, "")).slice(0, 1).toUpperCase()}</div>
-                <div>
-                  <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: v ? 36 : 28, color: WHITE, whiteSpace: "nowrap" }}>#{post.rank ?? i + 1} {handle} {isReply && <span style={{ color: CYAN, fontFamily: MONO, fontSize: v ? 28 : 21 }}>· {post.reply_to ? C("reply_to", { user: post.reply_to }) : C("reply")}</span>}</div>
-                  <div style={{ fontFamily: MONO, fontSize: v ? 26 : 22, color: MUTED }}>{post.date_label}</div>
+              <div style={{ display: "flex", alignItems: "center", gap: v ? 14 : 16, minWidth: 0 }}>
+                <div style={{ width: v ? 56 : 50, height: v ? 56 : 50, borderRadius: 40, background: BLUE, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: DISPLAY, fontSize: v ? 36 : 32, color: WHITE, flexShrink: 0 }}>{String(stats.brand?.name_primary || handle.replace(/^@/, "")).slice(0, 1).toUpperCase()}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: v ? 29 : 26, color: WHITE, whiteSpace: "nowrap" }}>#{post.rank ?? i + 1} {handle} {isReply && <span style={{ color: CYAN, fontFamily: MONO, fontSize: v ? 22 : 20 }}>· {post.reply_to ? C("reply_to", { user: post.reply_to }) : C("reply")}</span>}</div>
+                  <div style={{ fontFamily: MONO, fontSize: v ? 25 : 22, color: MUTED }}>{post.date_label}</div>
                 </div>
               </div>
-              <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: v ? 32 : 23, color: BLUE_BRIGHT, whiteSpace: "nowrap", marginLeft: 12 }}>{post.views != null ? `${fmtInt(post.views)} ${C("views")}` : ""}{post.likes ? `  ·  ${fmtInt(post.likes)} ${C("post_likes")}` : ""}</div>
+              <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: v ? 25 : 23, color: BLUE_BRIGHT, whiteSpace: "nowrap", marginLeft: 10, flexShrink: 0 }}>{post.views != null ? `${fmtInt(post.views)} ${C("views")}` : ""}{post.likes ? ` · ${fmtInt(post.likes)} ${C("post_likes")}` : ""}</div>
             </div>
             {isReply && post.reply_context && (
-              <div style={{ marginTop: v ? 16 : 8, fontFamily: SANS, fontSize: v ? 30 : 24, color: MUTED, borderLeft: `4px solid ${MUTED}`, paddingLeft: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>↪ {post.reply_context}</div>
+              <div style={{ marginTop: v ? 14 : 6, fontFamily: SANS, fontSize: v ? 28 : 22, color: MUTED, borderLeft: `4px solid ${MUTED}`, paddingLeft: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>↪ {post.reply_context}</div>
             )}
-            <div style={{ marginTop: v ? 18 : 8, fontFamily: SANS, fontWeight: 500, fontSize: v ? 42 : 32, lineHeight: 1.25, color: WHITE, display: "-webkit-box", WebkitLineClamp: isReply ? 2 : 3, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>{post.text}</div>
+            <div style={{ marginTop: v ? 18 : 8, fontFamily: SANS, fontWeight: 500, fontSize: v ? 38 : 28, lineHeight: 1.24, color: WHITE, display: "-webkit-box", WebkitLineClamp: isReply && post.reply_context ? 2 : 4, WebkitBoxOrient: "vertical", overflow: "hidden" } as React.CSSProperties}>{bodyText}</div>
           </div>
         );
       })}
@@ -397,19 +416,19 @@ export const Milestones: React.FC<SceneProps> = (p) => {
   const v = fmt === "vertical";
   const ms: any[] = (stats.milestones ?? []).slice(0, 3);
   const cw = v ? 820 : 880;
-  const ch = v ? 424 : 216;
+  const ch = v ? 380 : 216;
   const x0 = v ? 180 : 150;
-  const y0 = v ? 500 : 330;
+  const y0 = v ? 600 : 330;
   const railX = v ? 110 : 96;
-  const railP = easeOutExpo((frame - beatFrame(p, 2)) / 20);
+  const railP = easeOutExpo((frame - (p.start + 1)) / 14);
   return (
     <div style={{ position: "absolute", inset: 0 }}>
-      <HollowText text={C("milestones_background")} frame={frame} size={v ? 460 : 340} y={v ? 1000 : 420} w={w} opacity={0.16} drift={0.8} />
-      <Kicker frame={frame} start={p.start + 1} index="08" label={C("milestones_kicker")} x={80} y={v ? 240 : 100} />
-      <Title frame={frame} start={p.start + 2} text={C("milestones_title")} x={80} y={v ? 330 : 160} size={v ? 128 : 92} w={w - 160} />
+      <HollowText text={C("milestones_background")} frame={frame} size={v ? 360 : 260} y={v ? 1040 : 440} w={w} opacity={0.16} drift={0.8} />
+      <Kicker frame={frame} start={p.start + 1} index="08" label={C("milestones_kicker")} x={80} y={v ? 235 : 100} />
+      <Title frame={frame} start={p.start + 2} text={C("milestones_title")} x={80} y={v ? 315 : 160} size={v ? 116 : 92} w={w - 160} />
       <div style={{ position: "absolute", left: railX - 4, top: y0 + 20, width: 8, height: (ch + (v ? 12 : 10)) * ms.length * railP, background: `linear-gradient(180deg, ${CYAN}, ${BLUE})` }} />
       {ms.map((m, i) => {
-        const st = beatFrame(p, 3 + i * 3);
+        const st = beatFrame(p, 0.5 + i * 2);
         const pr = snap(frame, st, 13, 220);
         const y = y0 + i * (ch + (v ? 12 : 10));
         return (
@@ -433,7 +452,8 @@ export const PersonaMontage: React.FC<SceneProps> = (p) => {
   const v = fmt === "vertical";
   const persona = stats.persona ?? {};
   const words = String(persona.title ?? "").split(" ");
-  const montageStart = beatFrame(p, 7);
+  const montageStartBeat = 6;
+  const montageStart = beatFrame(p, montageStartBeat);
   if (frame < montageStart) {
     return (
       <div style={{ position: "absolute", inset: 0 }}>
@@ -447,7 +467,7 @@ export const PersonaMontage: React.FC<SceneProps> = (p) => {
           );
         })}
         {(() => {
-          const ep = snap(frame, beatFrame(p, 4.5), 14, 220);
+          const ep = snap(frame, beatFrame(p, 3.0), 14, 220);
           return (
             <div style={{ position: "absolute", left: v ? 90 : 120, top: v ? h * 0.72 : h * 0.74, width: v ? w - 180 : w - 240, textAlign: "center", fontFamily: SANS, fontWeight: 500, fontSize: v ? 46 : 36, color: SILVER, opacity: clamp01(ep * 2), transform: `translateY(${(1 - ep) * 40}px)`, lineHeight: 1.3 }}>{persona.evidence ? `[ ${persona.evidence} ]` : ""}</div>
           );
@@ -456,11 +476,12 @@ export const PersonaMontage: React.FC<SceneProps> = (p) => {
     );
   }
   const items: { value: string; label: string }[] = stats.copy?.montage ?? [];
-  const beatF = ((16 - 7) * clock.beatPeriod * FPS) / Math.max(1, (stats.copy?.montage ?? []).length);
-  const idx = Math.min(items.length - 1, Math.floor((frame - montageStart) / beatF));
-  const inBeat = (frame - montageStart) - idx * beatF;
-  const it = items[Math.max(0, idx)] ?? { value: "", label: "" };
-  const pop = easeOutBack(clamp01(inBeat / 5), 2.4);
+  const beatRel = Math.max(0, clock.beatAt(frame) - (p.sb + montageStartBeat));
+  const stepBeat = Math.floor(beatRel + 1e-6);
+  const idx = Math.min(Math.max(0, items.length - 1), stepBeat);
+  const inBeat = (beatRel - stepBeat) * clock.beatPeriod * FPS;
+  const it = items[idx] ?? { value: "", label: "" };
+  const pop = easeOutBack(clamp01(inBeat / 4), 2.4);
   const colors = MONTAGE_COLORS;
   const bg = idx % 2 === 0 ? BLACK : colors[idx % colors.length];
   return (
@@ -486,9 +507,9 @@ export const Outro: React.FC<SceneProps> = (p) => {
   const sp = snap(frame, beatFrame(p, 2), 13, 230);
   const lp = snap(frame, beatFrame(p, 4), 12, 240);
   const wp = snap(frame, beatFrame(p, 1), 16, 180);
-  const fadeStart = clock.duration - 1.0;
-  const fade = 1 - clamp01((frame / 30 - fadeStart) / 1.0);
   const wmW = w * 0.14;
+  const fadeStart = clock.duration - 0.6;
+  const fade = 1 - clamp01((frame / FPS - fadeStart) / 0.6);
   return (
     <div style={{ position: "absolute", inset: 0, opacity: fade }}>
       <Rings frame={frame} cx={w / 2} cy={h * 0.45} clock={clock} base={v ? 360 : 280} />
