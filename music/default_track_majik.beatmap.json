@@ -230,43 +230,43 @@
     {
       "bar": 8,
       "time": 14.4361,
-      "label": "monthly",
+      "label": "highlights",
       "beat": 32
     },
     {
       "bar": 12,
       "time": 21.6541,
-      "label": "cadence",
+      "label": "activity",
       "beat": 48
     },
     {
       "bar": 16,
       "time": 28.8722,
-      "label": "themes",
+      "label": "monthly",
       "beat": 64
     },
     {
       "bar": 20,
       "time": 36.0902,
-      "label": "posts",
+      "label": "themes",
       "beat": 80
     },
     {
       "bar": 24,
       "time": 43.3083,
-      "label": "milestones",
+      "label": "posts",
       "beat": 96
     },
     {
       "bar": 28,
       "time": 50.5263,
-      "label": "persona",
+      "label": "milestones",
       "beat": 112
     },
     {
       "bar": 32,
       "time": 57.7444,
-      "label": "montage",
+      "label": "persona_montage",
       "beat": 128
     },
     {

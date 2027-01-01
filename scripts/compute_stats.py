@@ -98,12 +98,15 @@ def post_text(p):
     return re.sub(r"\s+", " ", text).strip()
 
 def excerpt(text, limit=180):
+    text = re.sub(r"\s+", " ", str(text or "")).strip()
     if len(text) <= limit:
         return text
-    cut = text[:limit - 1]
-    if " " in cut:
-        cut = cut.rsplit(" ", 1)[0]
-    return cut.rstrip(" ,;:") + "…"
+    window = text[:limit]
+    sentence = max(window.rfind(". "), window.rfind("! "), window.rfind("? "))
+    if sentence >= int(limit * 0.4):
+        return window[:sentence + 1].strip()
+    cut = window.rsplit(" ", 1)[0] if " " in window else window
+    return cut.rstrip(" ,;:.-")
 
 def metric(p, key):
     return int((p.get("public_metrics") or {}).get(key) or 0)

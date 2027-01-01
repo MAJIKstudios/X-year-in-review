@@ -4,6 +4,68 @@ import argparse, json, math
 from common import *
 from prepare_audio import loudness
 
+def ending_rms(video, duration):
+    import subprocess
+    import numpy as np
+    start = max(0.0, duration - 0.5)
+    p = subprocess.run(
+        ["ffmpeg","-v","error","-ss",f"{start:.3f}","-i",str(video),"-t","0.5","-ac","1","-ar","16000","-f","f32le","-"],
+        capture_output=True,
+    )
+    if p.returncode or not p.stdout:
+        return None
+    samples = np.frombuffer(p.stdout, dtype="<f4")
+    if samples.size == 0:
+        return None
+    return float(np.sqrt(np.mean(np.square(samples))))
+
+def margin_warnings(out, frames, dims):
+    try:
+        from PIL import Image
+    except ImportError:
+        return []
+    w, h = dims
+    safe = 60 if h > w else 48
+    header = 220 if h > w else 110
+    footer = 170 if h > w else 130
+    warnings = []
+    for fr in frames:
+        if not any(str(label).startswith("settled_") for label in fr.get("labels") or []):
+            continue
+        path = Path(out) / fr["file"]
+        if not path.is_file():
+            continue
+        im = Image.open(path).convert("RGB")
+        px = im.load()
+        hits = {"left": 0, "right": 0}
+        samples = 0
+        for y in range(header, max(header + 1, h - footer), 3):
+            # Skip full-bleed ticker rows.
+            edge = 0
+            for x in range(0, w, 8):
+                r, g, b = px[x, y]
+                if r + g + b > 90:
+                    edge += 1
+            if edge > (w / 8) * 0.45:
+                continue
+            samples += 1
+            for x in range(safe):
+                r, g, b = px[x, y]
+                if max(r, g, b) > 70 and (r + g + b) > 140:
+                    hits["left"] += 1
+                    break
+            for x in range(w - safe, w):
+                r, g, b = px[x, y]
+                if max(r, g, b) > 70 and (r + g + b) > 140:
+                    hits["right"] += 1
+                    break
+        if samples and (hits["left"] > samples * 0.08 or hits["right"] > samples * 0.08):
+            warnings.append(
+                f"{fr['file']} has bright content inside the {safe}px side margins "
+                f"(left {hits['left']}/{samples}, right {hits['right']}/{samples})."
+            )
+    return warnings
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--video",required=True,help="Rendered MP4")
@@ -77,6 +139,7 @@ def main():
     has_audio=any(s["codec_type"]=="audio" for s in probe["streams"])
     levels=loudness(video) if has_audio else None
     issues=[]
+    layout_warnings=[]
     if dims not in ((1080,1920),(1080,1080)):
         issues.append(f"Unexpected dimensions: {dims}")
     if abs(duration-float(bm["duration"]))>0.2:
@@ -88,11 +151,16 @@ def main():
             issues.append(f"Integrated loudness is {levels['integrated_lufs']} LUFS; expected about -14.")
         if levels["true_peak_dbtp"]>-1:
             issues.append(f"True peak is {levels['true_peak_dbtp']} dBTP; expected <= -1.")
+        tail = ending_rms(video, duration)
+        if tail is not None and tail > 0.02:
+            issues.append(f"Last 0.5s RMS is {tail:.4f}; expected near silence after the ending fade.")
+    layout_warnings.extend(margin_warnings(out, frames, dims))
     report={"video":video.name,"width":dims[0],"height":dims[1],"duration":duration,
-            "loudness":levels,"technical_issues":issues,"frames":frames,"contact_sheets":sheets}
+            "loudness":levels,"technical_issues":issues,"layout_warnings":layout_warnings,
+            "frames":frames,"contact_sheets":sheets}
     write_json(out/"review.json",report)
     print(json.dumps({k:v for k,v in report.items() if k!="frames"},indent=2))
-    print(f"Extracted {len(frames)} frames to {out}. Inspect the images; this script does not judge visual quality.")
+    print(f"Extracted {len(frames)} frames to {out}. Inspect the images; layout warnings are heuristic only.")
     if issues:
         raise SystemExit(1)
 
