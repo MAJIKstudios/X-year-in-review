@@ -9,7 +9,7 @@ from common import *
 SR = 48000
 DEFAULT_AUDIO = ROOT / "music" / "default_track_majik.aiff"
 DEFAULT_MAP = ROOT / "music" / "default_track_majik.beatmap.json"
-SCENE_LABELS = ["intro", "hero_drop", "highlights", "activity", "monthly", "themes", "posts", "milestones", "persona_montage", "outro"]
+# Default soundtrack maps stay at 10 scenes. The optional circle scene is inserted at render time.
 END_FADE_SECONDS = 2.0
 END_HOLD_SECONDS = 0.5
 
@@ -290,24 +290,7 @@ def analyze(x, bpm=None, drop_override=None):
 
 def make_sections(duration, period, drop):
     """Ten beat-aligned scenes. The hero starts exactly at the drop."""
-    beat_end = duration / period
-    drop_beat = int(round(drop/period))
-    remaining = max(9, int(math.floor(beat_end + 0.05)) - drop_beat)
-    # Prefer whole bars when the remaining length is a multiple of 9 bars.
-    starts = [0, drop_beat]
-    for i in range(1,9):
-        raw = drop_beat + remaining*i/9
-        bar_candidate = drop_beat + 4*round((raw-drop_beat)/4)
-        if abs(bar_candidate-raw) < 0.01:
-            b = int(bar_candidate)
-        elif remaining >= 36:
-            b = int(round(bar_candidate))
-        else:
-            b = int(round(raw))
-        b = max(starts[-1]+1,b)
-        starts.append(b)
-    return [{"label": SCENE_LABELS[i], "beat": int(b), "bar": round(b/4,3), "time": round(b*period,6)}
-            for i,b in enumerate(starts)]
+    return make_scene_sections(duration, period, drop, SCENE_LABELS)
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)

@@ -1,7 +1,7 @@
 """Merge optional presentation settings into stats."""
 import copy
 
-ALLOWED = {"brand", "colors", "copy", "wordmark", "persona", "milestones", "featured_posts", "themes"}
+ALLOWED = {"brand", "colors", "copy", "wordmark", "persona", "milestones", "featured_posts", "themes", "include_circle"}
 
 def merge_config(stats, config):
     unknown = set(config) - ALLOWED
@@ -9,6 +9,8 @@ def merge_config(stats, config):
         raise ValueError("Unsupported config keys: " + ", ".join(sorted(unknown)))
     out = copy.deepcopy(stats)
     for k, v in config.items():
+        if k == "include_circle":
+            continue
         if k in ("brand", "colors", "copy"):
             out[k] = {**(out.get(k) or {}), **copy.deepcopy(v)}
         else:

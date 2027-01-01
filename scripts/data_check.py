@@ -107,6 +107,59 @@ def validate(s):
     for k, v in (s.get("colors") or {}).items():
         if not isinstance(v, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", v):
             errors.append(f"colors.{k} must be a six-digit hex color such as #000000.")
+
+    if "circle" in s:
+        circle = s.get("circle")
+        own = str((s.get("brand") or {}).get("handle") or "").lstrip("@").lower()
+        if not isinstance(circle, dict):
+            errors.append("circle must be an object when present.")
+        else:
+            extra = set(circle) - {"accounts", "unique_accounts"}
+            if extra:
+                errors.append("circle may only contain accounts and unique_accounts.")
+            accounts = circle.get("accounts")
+            unique = circle.get("unique_accounts")
+            if not isinstance(accounts, list):
+                errors.append("circle.accounts must be a list.")
+                accounts = []
+            elif len(accounts) > 5:
+                errors.append("circle.accounts is limited to the top 5 handles.")
+            if not isinstance(unique, int) or unique < 0:
+                errors.append("circle.unique_accounts must be a non-negative integer.")
+            elif unique < len(accounts):
+                errors.append("circle.unique_accounts cannot be smaller than the listed accounts.")
+            seen = set()
+            prev_total = None
+            allowed = {"handle", "replies", "quotes", "mentions", "total"}
+            for i, acc in enumerate(accounts):
+                if not isinstance(acc, dict):
+                    errors.append(f"circle.accounts[{i}] must be an object.")
+                    continue
+                extra_acc = set(acc) - allowed
+                if extra_acc:
+                    errors.append(f"circle.accounts[{i}] may only contain handle and interaction counts.")
+                handle = str(acc.get("handle") or "").lstrip("@")
+                if not re.fullmatch(r"[A-Za-z0-9_]{1,15}", handle):
+                    errors.append(f"circle.accounts[{i}].handle must be an X handle.")
+                elif handle.lower() == own:
+                    errors.append("circle.accounts must exclude the user's own handle.")
+                elif handle.lower() in seen:
+                    errors.append("circle.accounts contains a duplicate handle.")
+                seen.add(handle.lower())
+                nums = []
+                for key in ("replies", "quotes", "mentions", "total"):
+                    val = acc.get(key)
+                    if not isinstance(val, int) or val < 0:
+                        errors.append(f"circle.accounts[{i}].{key} must be a non-negative integer.")
+                        nums.append(None)
+                    else:
+                        nums.append(val)
+                if None not in nums and nums[3] != nums[0] + nums[1] + nums[2]:
+                    errors.append(f"circle.accounts[{i}].total must equal replies + quotes + mentions.")
+                if None not in nums:
+                    if prev_total is not None and nums[3] > prev_total:
+                        errors.append("circle.accounts must be sorted by total interactions, descending.")
+                    prev_total = nums[3]
     return errors, flags, checks
 
 def main():

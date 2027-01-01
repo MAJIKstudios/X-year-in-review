@@ -15,5 +15,6 @@
   "copy": {
     "intro_kicker": "YOUR YEAR ON X",
     "end_title": "THAT WAS A GREAT YEAR"
-  }
+  },
+  "include_circle": false
 }

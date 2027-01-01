@@ -16,7 +16,12 @@ export type SceneProps = {
   clock: Clock;
   stats: Stats;
   wordmark?: string | null;
+  index?: number;
+  total?: number;
 };
+
+const sceneNo = (p: SceneProps, fallback: string) =>
+  p.index != null ? String(p.index + 1).padStart(2, "0") : fallback;
 
 const beatFrame = (p: SceneProps, beatOffset: number) => p.clock.beatToFrame(p.sb + beatOffset);
 
@@ -163,7 +168,7 @@ export const BigNumbers: React.FC<SceneProps> = (p) => {
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <HollowText key="highlights-ghost" text={C("highlights_background")} frame={frame} size={v ? 640 : 420} y={v ? 900 : 300} w={w} opacity={0.16} drift={0.8} />
-      <Kicker frame={frame} start={p.start + 1} index="03" label={C("highlights_kicker")} x={L.safe} y={L.kickerY} />
+      <Kicker frame={frame} start={p.start + 1} index={sceneNo(p, "03")} label={C("highlights_kicker")} x={L.safe} y={L.kickerY} />
       <Title frame={frame} start={p.start + 2} text={C("highlights_title")} x={L.safe} y={L.titleY} size={v ? 100 : 84} w={L.inner} />
       {cards.map((c, i) => {
         const st = beatFrame(p, 2 + i * 1.5);
@@ -220,7 +225,7 @@ export const Activity: React.FC<SceneProps> = (p) => {
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <HollowText key="activity-ghost" text={fmtInt(total)} frame={frame} size={v ? 560 : 380} y={v ? 640 : 280} w={w} opacity={0.18} drift={1.0} />
-      <Kicker frame={frame} start={p.start + 1} index="04" label={C("activity_kicker")} x={L.safe} y={L.kickerY} />
+      <Kicker frame={frame} start={p.start + 1} index={sceneNo(p, "04")} label={C("activity_kicker")} x={L.safe} y={L.kickerY} />
       <div style={{ position: "absolute", left: L.safe, top: v ? 330 : 200, width: L.inner, textAlign: "center", fontFamily: DISPLAY, fontSize: fit(fmtInt(total), v ? 320 : 200, L.inner, 0.55), lineHeight: 1, color: WHITE, opacity: clamp01(hp * 2), transform: `scale(${lerp(0.7, 1, Math.min(hp, 1.05)) * punch})`, textShadow: `0 0 60px ${T("primary", 0.7, "47,123,255")}` }}>{fmtInt(landed ? total : val)}</div>
       <div style={{ position: "absolute", left: L.safe, top: v ? 700 : 430, width: L.inner, textAlign: "center", fontFamily: DISPLAY, fontSize: v ? 76 : 56, color: BLUE_BRIGHT, letterSpacing: 3, opacity: clamp01(hp * 2) }}>{C("activity_title")}</div>
       <div style={{ position: "absolute", left: barX, top: barY, width: barW, height: v ? 64 : 52, display: "flex", background: `${T("deep", 0.8, "20,30,60")}` }}>
@@ -282,7 +287,7 @@ export const Monthly: React.FC<SceneProps> = (p) => {
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <HollowText key="monthly-ghost" text={(MONTHS_FULL[best] ?? "").slice(0, 3)} frame={frame} size={v ? 620 : 420} y={v ? 1480 : 620} w={w} opacity={0.2} drift={0.7} />
-      <Kicker frame={frame} start={p.start + 1} index="05" label={C("monthly_kicker")} x={L.safe} y={L.kickerY} />
+      <Kicker frame={frame} start={p.start + 1} index={sceneNo(p, "05")} label={C("monthly_kicker")} x={L.safe} y={L.kickerY} />
       <Title frame={frame} start={p.start + 2} text={best ? C("monthly_title", { month: MONTHS_FULL[best] ?? best }) : C("monthly_empty_title")} x={L.safe} y={L.titleY} size={v ? 96 : 76} w={L.inner} />
       {!v && <div style={{ position: "absolute", left: x0, top: y0 + chartH + 52, fontFamily: MONO, fontWeight: 700, fontSize: 26, color: MUTED, letterSpacing: 3 }}>{C("monthly_axis")}</div>}
       {months.map((m, i) => {
@@ -339,7 +344,7 @@ export const Themes: React.FC<SceneProps> = (p) => {
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <HollowText key="themes-ghost" text={C("themes_background")} frame={frame} size={v ? 480 : 320} y={v ? 1000 : 420} w={w} opacity={0.16} drift={0.9} />
-      <Kicker frame={frame} start={p.start + 1} index="06" label={C("themes_kicker")} x={L.safe} y={L.kickerY} />
+      <Kicker frame={frame} start={p.start + 1} index={sceneNo(p, "06")} label={C("themes_kicker")} x={L.safe} y={L.kickerY} />
       <Title frame={frame} start={p.start + 2} text={themes[0]?.name ? C("themes_title", { theme: String(themes[0].name).toUpperCase() }) : C("themes_empty_title")} x={L.safe} y={L.titleY} size={v ? 96 : 68} w={L.inner} />
       {themes.map((t, i) => {
         const st = beatFrame(p, 1.5 + i * 1.4);
@@ -363,7 +368,59 @@ export const Themes: React.FC<SceneProps> = (p) => {
   );
 };
 
-// ============================================================ 7 STANDOUT POSTS
+// ============================================================ 7 CIRCLE (opt-in)
+export const Circle: React.FC<SceneProps> = (p) => {
+  const { frame, w, h, fmt, stats, clock } = p;
+  const L = layout(fmt, w, h);
+  const v = L.v;
+  const accounts: any[] = (stats.circle?.accounts ?? []).slice(0, 5);
+  const unique = Number(stats.circle?.unique_accounts ?? accounts.length);
+  const max = Math.max(1, ...accounts.map((a) => a.total ?? 0));
+  const beat = Math.floor(clock.beatAt(frame) + 1e-6) - p.sb;
+  const footerH = v ? 72 : 52;
+  const y0 = L.contentTop;
+  const avail = h - L.footerReserve - footerH - y0 - (v ? 12 : 8);
+  const rowH = Math.max(v ? 148 : 88, Math.floor(avail / Math.max(accounts.length, 1)));
+  const x0 = L.safe;
+  const fullW = L.inner;
+  const connected = unique === 1 ? C("circle_connected_one") : C("circle_connected", { n: unique });
+  const fp = snap(frame, beatFrame(p, 1.5 + accounts.length * 1.4), 13, 240);
+  return (
+    <div style={{ position: "absolute", inset: 0 }}>
+      <HollowText key="circle-ghost" text={C("circle_background")} frame={frame} size={v ? 480 : 320} y={v ? 1000 : 420} w={w} opacity={0.16} drift={0.9} />
+      <Kicker frame={frame} start={p.start + 1} index={sceneNo(p, "07")} label={C("circle_kicker")} x={L.safe} y={L.kickerY} />
+      <Title frame={frame} start={p.start + 2} text={C("circle_title")} x={L.safe} y={L.titleY} size={v ? 84 : 56} w={L.inner} />
+      {accounts.map((a, i) => {
+        const handle = "@" + String(a.handle ?? "").replace(/^@/, "");
+        const total = a.total ?? 0;
+        const st = beatFrame(p, 1.5 + i * 1.4);
+        const pr = frame < st ? 0 : easeOutBack(clamp01((frame - st) / 10), 1.4);
+        const hlp = snap(frame, st, 13, 240);
+        const hot = beat >= 1.5 + i * 1.4 && beat < 3.2 + i * 1.4;
+        const bwid = (total / max) * fullW * Math.max(0, pr);
+        return (
+          <div key={i} style={{ position: "absolute", left: x0, top: y0 + i * rowH, width: fullW, opacity: clamp01(hlp * 2) }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", lineHeight: 1, transform: `translateX(${(1 - hlp) * -60}px)` }}>
+              <div style={{ fontFamily: DISPLAY, fontSize: fit(handle, v ? 64 : 42, fullW - 180, 0.58), color: i === 0 ? CYAN : WHITE, letterSpacing: 1 }}>
+                <span style={{ color: BLUE_BRIGHT, fontFamily: MONO, fontSize: v ? 40 : 30, marginRight: 16 }}>0{i + 1}</span>
+                {handle}
+              </div>
+              <div style={{ fontFamily: DISPLAY, fontSize: v ? 64 : 42, color: hot ? CYAN : BLUE_BRIGHT }}>{fmtInt(total)}</div>
+            </div>
+            <div style={{ marginTop: 10, height: v ? 36 : 22, width: fullW, background: `${T("deep", 0.75, "20,30,60")}` }}>
+              <div style={{ height: "100%", width: bwid, background: i === 0 ? `linear-gradient(90deg, ${BLUE}, ${CYAN})` : `linear-gradient(90deg, ${BLUE_DEEP}, ${BLUE_BRIGHT})`, boxShadow: hot ? `0 0 30px ${T("accent", 0.5, "0,229,255")}` : undefined }} />
+            </div>
+          </div>
+        );
+      })}
+      <div style={{ position: "absolute", left: L.safe, top: h - L.footerReserve - footerH, width: L.inner, fontFamily: MONO, fontWeight: 700, fontSize: v ? 36 : 28, color: CYAN, letterSpacing: 1, opacity: clamp01(fp * 2), transform: `translateY(${(1 - fp) * 24}px)` }}>
+        {connected}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================ 8 STANDOUT POSTS
 export const Posts: React.FC<SceneProps> = (p) => {
   const { frame, w, h, fmt, stats } = p;
   const L = layout(fmt, w, h);
@@ -378,7 +435,7 @@ export const Posts: React.FC<SceneProps> = (p) => {
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <HollowText key="posts-ghost" text={C("posts_background")} frame={frame} size={v ? 520 : 340} y={v ? 900 : 360} w={w} opacity={0.16} drift={0.8} />
-      <Kicker frame={frame} start={p.start + 1} index="07" label={C("posts_kicker")} x={L.safe} y={L.kickerY} />
+      <Kicker frame={frame} start={p.start + 1} index={sceneNo(p, "07")} label={C("posts_kicker")} x={L.safe} y={L.kickerY} />
       <Title frame={frame} start={p.start + 2} text={C("posts_title")} x={L.safe} y={L.titleY} size={v ? 88 : 60} w={L.inner} />
       {posts.map((post, i) => {
         const st = beatFrame(p, 1.2 + i * 2);
@@ -411,7 +468,7 @@ export const Posts: React.FC<SceneProps> = (p) => {
   );
 };
 
-// ============================================================ 8 MILESTONES
+// ============================================================ 9 MILESTONES
 export const Milestones: React.FC<SceneProps> = (p) => {
   const { frame, w, h, fmt, stats } = p;
   const L = layout(fmt, w, h);
@@ -427,7 +484,7 @@ export const Milestones: React.FC<SceneProps> = (p) => {
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <HollowText key="milestones-ghost" text={C("milestones_background")} frame={frame} size={v ? 340 : 230} y={v ? 1040 : 440} w={w} opacity={0.16} drift={0.8} />
-      <Kicker frame={frame} start={p.start + 1} index="08" label={C("milestones_kicker")} x={L.safe} y={L.kickerY} />
+      <Kicker frame={frame} start={p.start + 1} index={sceneNo(p, "08")} label={C("milestones_kicker")} x={L.safe} y={L.kickerY} />
       <Title frame={frame} start={p.start + 2} text={C("milestones_title")} x={L.safe} y={L.titleY} size={v ? 92 : 68} w={L.inner} />
       <div style={{ position: "absolute", left: railX - 4, top: y0 + 20, width: 8, height: Math.max(0, (ch + gap) * Math.max(0, ms.length - 1) + ch - 20) * railP, background: `linear-gradient(180deg, ${CYAN}, ${BLUE})` }} />
       {ms.map((m, i) => {
@@ -449,7 +506,7 @@ export const Milestones: React.FC<SceneProps> = (p) => {
   );
 };
 
-// ============================================================ 9 PERSONA + MONTAGE
+// ============================================================ 10 PERSONA + MONTAGE
 export const PersonaMontage: React.FC<SceneProps> = (p) => {
   const { frame, w, h, fmt, stats, clock } = p;
   const L = layout(fmt, w, h);
@@ -503,7 +560,7 @@ export const PersonaMontage: React.FC<SceneProps> = (p) => {
   );
 };
 
-// ============================================================ 10 END CARD
+// ============================================================ 11 END CARD
 export const Outro: React.FC<SceneProps> = (p) => {
   const { frame, w, h, fmt, stats, clock } = p;
   const L = layout(fmt, w, h);
@@ -539,4 +596,8 @@ export const Outro: React.FC<SceneProps> = (p) => {
   );
 };
 
-export const SCENES = [Intro, Hero, BigNumbers, Activity, Monthly, Themes, Posts, Milestones, PersonaMontage, Outro];
+export const BASE_SCENES = [Intro, Hero, BigNumbers, Activity, Monthly, Themes, Posts, Milestones, PersonaMontage, Outro];
+export const CIRCLE_SCENES = [Intro, Hero, BigNumbers, Activity, Monthly, Themes, Circle, Posts, Milestones, PersonaMontage, Outro];
+export const SCENES = BASE_SCENES;
+export const scenesFor = (stats: Stats) =>
+  Array.isArray(stats?.circle?.accounts) && stats.circle.accounts.length > 0 ? CIRCLE_SCENES : BASE_SCENES;

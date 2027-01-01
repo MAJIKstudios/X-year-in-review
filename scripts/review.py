@@ -70,12 +70,20 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--video",required=True,help="Rendered MP4")
     ap.add_argument("--beat-map",default="work/audio/beat_map.json")
+    ap.add_argument("--stats",help="stats.json used for the render; required to review the optional circle scene")
     ap.add_argument("--out","--output-dir",dest="out",default="renders/review")
     ap.add_argument("--beat-every",type=int,default=8,help="Sample every N beats (default: 8, two bars)")
     a=ap.parse_args()
     if a.beat_every<1:
         ap.error("--beat-every must be at least 1")
     bm=read_json(a.beat_map)
+    stats_path = a.stats
+    if not stats_path:
+        guess = Path(a.beat_map).resolve().parent.parent / "stats.json"
+        if guess.is_file():
+            stats_path = str(guess)
+    stats=read_json(stats_path) if stats_path else {}
+    bm=beat_map_for_stats(bm, stats)
     video=Path(a.video)
     out=Path(a.out)
     out.mkdir(parents=True,exist_ok=True)
@@ -93,8 +101,9 @@ def main():
     drop=round(bm["drop"]*fps)
     for off in (-1,0,1,2,4,12):
         add(drop+off,f"drop{off:+d}")
+    default_scenes = 11 if circle_enabled(stats) else 10
     sections=bm.get("sections") or [
-        {"time":i*16*bm["beat_period"],"label":f"scene{i+1}"} for i in range(10)
+        {"time":i*16*bm["beat_period"],"label":f"scene{i+1}"} for i in range(default_scenes)
     ]
     for i,s in enumerate(sections):
         f=round(s["time"]*fps)

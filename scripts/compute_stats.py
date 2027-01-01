@@ -172,7 +172,132 @@ def make_themes(rows, custom=None):
         themes.append({"name": labels[k], "posts": n})
     return themes
 
-def build(data, year, tz, handle=None, user_id=None, analytics_input=None, custom_themes=None, exclude_posts=None):
+HANDLE_RE = re.compile(r"(?<![A-Za-z0-9_])@([A-Za-z0-9_]{1,15})")
+HANDLE_OK = re.compile(r"^[A-Za-z0-9_]{1,15}$")
+
+def _index_users(data):
+    users = {}
+    raw = ((data.get("includes") or {}).get("users") if isinstance(data.get("includes"), dict) else None)
+    if raw is None:
+        raw = data.get("users") or {}
+    items = raw.values() if isinstance(raw, dict) else (raw or [])
+    for u in items:
+        if isinstance(u, dict) and u.get("id") is not None:
+            users[str(u["id"])] = u
+    owner = data.get("user") or {}
+    if owner.get("id") is not None:
+        users.setdefault(str(owner["id"]), owner)
+    return users
+
+def _index_tweets(data):
+    tweets = {}
+    inc = data.get("includes") if isinstance(data.get("includes"), dict) else {}
+    raw = inc.get("tweets") or inc.get("posts") or data.get("referenced_posts") or {}
+    items = raw.values() if isinstance(raw, dict) else (raw or [])
+    for t in items:
+        if isinstance(t, dict) and t.get("id") is not None:
+            tweets[str(t["id"])] = normalize_post(t)
+    for p in data.get("posts") or []:
+        if isinstance(p, dict) and p.get("id") is not None:
+            tweets.setdefault(str(p["id"]), normalize_post(p))
+    return tweets
+
+def _username_for(uid, users):
+    if uid is None:
+        return None
+    user = users.get(str(uid)) or {}
+    name = str(user.get("username") or "").lstrip("@")
+    return name if HANDLE_OK.fullmatch(name) else None
+
+def _post_text_raw(p):
+    return html.unescape((p.get("note_tweet") or {}).get("text") or p.get("text") or "")
+
+def compute_circle(rows, data, own_handle, own_id=None):
+    """Count replies, quotes, and @mentions of other accounts. Handles only."""
+    users = _index_users(data)
+    tweets = _index_tweets(data)
+    own = str(own_handle or "").lstrip("@").lower()
+    own_uid = str(own_id) if own_id is not None else None
+    counts = defaultdict(lambda: {"replies": 0, "quotes": 0, "mentions": 0})
+    unresolved = 0
+
+    def add(handle, kind):
+        name = str(handle or "").lstrip("@")
+        if not HANDLE_OK.fullmatch(name) or name.lower() == own:
+            return False
+        counts[name.lower()][kind] += 1
+        counts[name.lower()]["handle"] = name
+        return True
+
+    for r in rows:
+        p = r["p"]
+        refs = p.get("referenced_tweets") or []
+        reply_uid = p.get("in_reply_to_user_id")
+        quoted_ids = []
+        for ref in refs:
+            kind = ref.get("type")
+            rid = str(ref.get("id") or "")
+            if kind == "replied_to" and not reply_uid:
+                reply_uid = (tweets.get(rid) or {}).get("author_id")
+            elif kind == "quoted" and rid:
+                quoted_ids.append(rid)
+        if r["type"] == "reply" or reply_uid:
+            if own_uid and reply_uid is not None and str(reply_uid) == own_uid:
+                pass
+            else:
+                handle = _username_for(reply_uid, users)
+                if handle:
+                    add(handle, "replies")
+                elif reply_uid:
+                    unresolved += 1
+        for qid in quoted_ids:
+            author_id = (tweets.get(qid) or {}).get("author_id")
+            if own_uid and author_id is not None and str(author_id) == own_uid:
+                continue
+            handle = _username_for(author_id, users)
+            if handle:
+                add(handle, "quotes")
+            elif qid:
+                unresolved += 1
+        mentioned = set()
+        for m in (p.get("entities") or {}).get("mentions") or []:
+            if not isinstance(m, dict):
+                continue
+            name = str(m.get("username") or "").lstrip("@")
+            if not name and m.get("id") is not None:
+                name = _username_for(m.get("id"), users) or ""
+            if name:
+                mentioned.add(name.lower())
+                counts[name.lower()].setdefault("handle", name if HANDLE_OK.fullmatch(name) else counts[name.lower()].get("handle"))
+        for name in HANDLE_RE.findall(_post_text_raw(p)):
+            mentioned.add(name.lower())
+            counts[name.lower()].setdefault("handle", name)
+        for key in mentioned:
+            handle = counts[key].get("handle") or key
+            add(handle, "mentions")
+
+    ranked = []
+    for key, c in counts.items():
+        handle = c.get("handle") or key
+        if handle.lower() == own:
+            continue
+        total = c["replies"] + c["quotes"] + c["mentions"]
+        if total <= 0:
+            continue
+        ranked.append({
+            "handle": handle,
+            "replies": c["replies"],
+            "quotes": c["quotes"],
+            "mentions": c["mentions"],
+            "total": total,
+        })
+    ranked.sort(key=lambda a: (-a["total"], -a["replies"], -a["quotes"], -a["mentions"], a["handle"].lower()))
+    return {
+        "accounts": ranked[:5],
+        "unique_accounts": len(ranked),
+    }, unresolved
+
+def build(data, year, tz, handle=None, user_id=None, analytics_input=None, custom_themes=None, exclude_posts=None, include_circle=False):
     user = data.get("user") or {}
     actual_handle = str(user.get("username") or handle or "").lstrip("@")
     if handle and user.get("username") and handle.lstrip("@").lower() != actual_handle.lower():
@@ -486,6 +611,15 @@ def build(data, year, tz, handle=None, user_id=None, analytics_input=None, custo
     if analytics_input is not None:
         stats["source"]["analytics_range"] = analytics_input.get("range_label", "")
     stats["warnings"] = warnings
+    if include_circle:
+        circle, unresolved = compute_circle(rows, data, actual_handle, user.get("id") or user_id)
+        stats["circle"] = circle
+        if unresolved:
+            warnings.append(
+                f"{unresolved} reply or quote targets could not be resolved to a handle. "
+                "Include includes.users (id, username) and includes.tweets (id, author_id) in connector data."
+            )
+            stats["warnings"] = warnings
     return stats
 
 from datetime import datetime
@@ -528,18 +662,23 @@ def main():
     ap.add_argument("--themes", help="Optional JSON object mapping theme names to lists of keywords")
     ap.add_argument("--exclude-post", action="append", default=[], help="Post ID to omit from featured cards; still counted in stats")
     ap.add_argument("--config", help="Optional presentation config JSON (brand, colors, copy, wordmark)")
+    ap.add_argument("--include-circle", action="store_true",
+                    help="Opt in to computing the private circle block (off by default)")
     a = ap.parse_args()
     if not a.analytics and not a.public_only:
         ap.error("Pass --analytics <file>, or --public-only if the user declined to share an analytics screenshot.")
     check_timing(a.year)
     out = Path(a.out)
     data = load_input(a.input or out / "raw" / "posts.json")
+    config = read_json(a.config) if a.config else None
+    include_circle = bool(a.include_circle or (config or {}).get("include_circle"))
     stats = build(data, a.year, a.timezone, a.handle, a.user_id,
                   read_json(a.analytics) if a.analytics else None,
-                  read_json(a.themes) if a.themes else None, a.exclude_post)
-    if a.config:
+                  read_json(a.themes) if a.themes else None, a.exclude_post,
+                  include_circle=include_circle)
+    if config:
         from presentation import merge_config
-        stats = merge_config(stats, read_json(a.config))
+        stats = merge_config(stats, {k: v for k, v in config.items() if k != "include_circle"})
     dest = out / "stats.json"
     write_json(dest, stats)
     for w in stats["warnings"]:

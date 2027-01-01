@@ -11,6 +11,56 @@ export type BeatMap = {
   sections?: { bar: number; beat?: number; time: number; label: string }[];
 };
 
+export const SCENE_LABELS = [
+  "intro", "hero_drop", "highlights", "activity", "monthly",
+  "themes", "posts", "milestones", "persona_montage", "outro",
+];
+export const CIRCLE_SCENE_LABELS = [
+  "intro", "hero_drop", "highlights", "activity", "monthly",
+  "themes", "circle", "posts", "milestones", "persona_montage", "outro",
+];
+
+export const circleEnabled = (stats: any): boolean =>
+  Array.isArray(stats?.circle?.accounts) && stats.circle.accounts.length > 0;
+
+export const makeSceneSections = (duration: number, period: number, drop: number, labels: string[]) => {
+  const n = labels.length;
+  const beatEnd = duration / period;
+  const dropBeat = Math.round(drop / period);
+  const remaining = Math.max(n - 1, Math.floor(beatEnd + 0.05) - dropBeat);
+  const slots = n - 1;
+  const starts = [0, dropBeat];
+  for (let i = 1; i < slots; i++) {
+    const raw = dropBeat + remaining * i / slots;
+    let b: number;
+    if (n === 10) {
+      const barCandidate = dropBeat + 4 * Math.round((raw - dropBeat) / 4);
+      if (Math.abs(barCandidate - raw) < 0.01) b = Math.round(barCandidate);
+      else if (remaining >= 36) b = Math.round(barCandidate);
+      else b = Math.round(raw);
+    } else {
+      b = Math.round(raw);
+    }
+    starts.push(Math.max(starts[starts.length - 1] + 1, b));
+  }
+  return starts.map((beat, i) => ({
+    label: labels[i],
+    beat,
+    bar: Math.round((beat / 4) * 1000) / 1000,
+    time: Math.round(beat * period * 1e6) / 1e6,
+  }));
+};
+
+export const beatMapForStats = (beatMap: BeatMap, stats: any): BeatMap => {
+  if (!circleEnabled(stats)) return beatMap;
+  const sections = beatMap.sections || [];
+  if (sections.length === 11 && sections.some((s) => s.label === "circle")) return beatMap;
+  return {
+    ...beatMap,
+    sections: makeSceneSections(beatMap.duration, beatMap.beat_period, beatMap.drop, CIRCLE_SCENE_LABELS),
+  };
+};
+
 export class Clock {
   beatPeriod: number;
   barPeriod: number;
