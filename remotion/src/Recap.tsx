@@ -6,10 +6,10 @@ import { loadFonts } from "./fonts";
 import { applyTheme, MONO, WHITE } from "./theme";
 import { applyCopy, C } from "./copy";
 import { BLUE, BLUE_BRIGHT, CYAN, FPS, T, BLACK } from "./theme";
-import { Clock, SceneClock, BeatMap, clamp01, easeInCubic, easeOutCubic, easeOutExpo, rand } from "./timing";
+import { Clock, SceneClock, BeatMap, beatMapForStats, clamp01, easeInCubic, easeOutCubic, easeOutExpo, rand } from "./timing";
 import { Fmt, GridFloor, Header, Particles, Progress } from "./components";
 import { layout } from "./layout";
-import { SCENES, Stats } from "./scenes";
+import { scenesFor, Stats } from "./scenes";
 
 export type RecapProps = {
   stats: Stats;
@@ -48,8 +48,10 @@ const Core: React.FC<RecapProps & { blurPass?: boolean }> = ({ stats, beatMap, w
   const frame = useCurrentFrame();
   const { width: w, height: h } = useVideoConfig();
   const fmt: Fmt = h > w ? "vertical" : "square";
-  const clock = React.useMemo(() => new Clock(beatMap), [beatMap]);
-  const sceneClocks = React.useMemo(() => SCENES.map((_, i) => new SceneClock(clock, i, SCENES.length)), [clock]);
+  const scenes = React.useMemo(() => scenesFor(stats), [stats]);
+  const timedMap = React.useMemo(() => beatMapForStats(beatMap, stats), [beatMap, stats]);
+  const clock = React.useMemo(() => new Clock(timedMap, 4, scenes.length), [timedMap, scenes.length]);
+  const sceneClocks = React.useMemo(() => scenes.map((_, i) => new SceneClock(clock, i, scenes.length)), [clock, scenes]);
   const starts = clock.sceneStarts;
   const dropF = Math.round(clock.drop * FPS);
 
@@ -62,8 +64,8 @@ const Core: React.FC<RecapProps & { blurPass?: boolean }> = ({ stats, beatMap, w
   const dir = si % 2 === 1 ? 1 : -1;
 
   const renderScene = (i: number, f: number = frame) => {
-    const S = SCENES[i];
-    return <S key={i} frame={f} start={starts[i]} sb={i * 16} w={w} h={h} fmt={fmt} clock={sceneClocks[i]} stats={stats} wordmark={wordmark} />;
+    const S = scenes[i];
+    return <S key={i} frame={f} start={starts[i]} sb={i * 16} w={w} h={h} fmt={fmt} clock={sceneClocks[i]} stats={stats} wordmark={wordmark} index={i} total={scenes.length} />;
   };
 
   // ---- global beat-driven camera
@@ -107,7 +109,7 @@ const Core: React.FC<RecapProps & { blurPass?: boolean }> = ({ stats, beatMap, w
       <AbsoluteFill style={camStyle}>
         <GridFloor frame={frame} w={w} h={h} clock={clock} />
         <Particles frame={frame} w={w} h={h} />
-        {inWhipOut && si + 1 < SCENES.length ? (
+        {inWhipOut && si + 1 < scenes.length ? (
           <>
             {si !== 1 && <WhipLayer role="out" progress={whipP} dir={dir}>{renderScene(si - 1)}</WhipLayer>}
             <WhipLayer role="in" progress={whipP} dir={dir}>{renderScene(si)}</WhipLayer>
@@ -116,9 +118,9 @@ const Core: React.FC<RecapProps & { blurPass?: boolean }> = ({ stats, beatMap, w
           renderScene(si)
         )}
       </AbsoluteFill>
-      {si > 0 && si < SCENES.length - 1 && (
+      {si > 0 && si < scenes.length - 1 && (
         <>
-          <Header frame={frame} w={w} fmt={fmt} handle={stats.brand?.handle ?? ""} year={stats.brand?.year ?? ""} index={inWhipOut && whipP > 0.5 ? si + 1 : si} total={SCENES.length} clock={clock} sceneStart={starts[inWhipOut && whipP > 0.5 ? si + 1 : si]} />
+          <Header frame={frame} w={w} fmt={fmt} handle={stats.brand?.handle ?? ""} year={stats.brand?.year ?? ""} index={inWhipOut && whipP > 0.5 ? si + 1 : si} total={scenes.length} clock={clock} sceneStart={starts[inWhipOut && whipP > 0.5 ? si + 1 : si]} />
           <Progress frame={frame} w={w} h={h} fmt={fmt} clock={clock} hasWordmark={Boolean(wordmark || stats.brand?.wordmark_text)} />
           {stats.source?.headline_type === "public_posts" && (
             <div style={{ position: "absolute", left: fmt === "vertical" ? 68 : 56, right: fmt === "vertical" ? 280 : 230, bottom: fmt === "vertical" ? 148 : 118, fontFamily: MONO, fontSize: fmt === "vertical" ? 34 : 26, color: WHITE, letterSpacing: 1 }}>
@@ -132,7 +134,7 @@ const Core: React.FC<RecapProps & { blurPass?: boolean }> = ({ stats, beatMap, w
         const hasMark = Boolean(wordmark || stats.brand?.wordmark_text);
         if (!hasMark) return null;
         const fadeStart = clock.duration - 0.35;
-        const endFade = si === SCENES.length - 1 ? 1 - clamp01((frame / FPS - fadeStart) / 0.35) : 1;
+        const endFade = si === scenes.length - 1 ? 1 - clamp01((frame / FPS - fadeStart) / 0.35) : 1;
         const opacity = 0.8 * endFade;
         if (wordmark) {
           return <Img src={staticFile(wordmark)} style={{ position: "absolute", right: L.wordmarkRight, bottom: L.wordmarkBottom, width: L.wordmarkWidth, maxHeight: L.wordmarkMaxHeight, objectFit: "contain", opacity, filter: "drop-shadow(0 2px 10px rgba(0,0,0,0.9))", pointerEvents: "none" }} />;

@@ -96,7 +96,7 @@ def main():
     for p in (audio,beat_path):
         if not p.is_file():
             raise SystemExit(f"Missing {p}. Run scripts/prepare_audio.py first.")
-    bm=read_json(beat_path)
+    bm=beat_map_for_stats(read_json(beat_path), stats)
     fps=30
     total=max(1,round(float(bm["duration"])*fps))
     out=Path(a.out).resolve()

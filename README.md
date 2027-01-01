@@ -4,7 +4,8 @@ A beat-synced motion-graphics engine that turns an X account's year into two sha
 **vertical 1080×1920** and **square 1080×1080**, 30 fps H.264 MP4 with AAC audio.
 The video opens with a countdown, reveals the year's headline reach on the music drop, and continues
 through highlights, activity, monthly rhythm, topics, standout posts, milestones, a persona, a rapid
-montage, and an end card.
+montage, and an end card. An optional **Your circle** scene can appear after topics when it is
+explicitly enabled.
 
 This guide is written for a bot running the process as well as for a person. Follow the steps in order.
 Do not render until the data check passes, and do not deliver until the self-review passes.
@@ -76,6 +77,9 @@ Ask for:
    labeled public post data.
 5. Optional **music**. The default is the bundled `music/default_track_majik.aiff`.
 6. Optional **wordmark**: a transparent image, or text. By default no wordmark is shown.
+7. Optional **Your circle** scene. This is **off by default**. Ask before enabling it: the scene
+   shows the handles the user replied to, quoted, or mentioned, and some users do not want to
+   reveal those connections.
 
 Never ask the user to paste an API token into chat or commit one to the repository.
 Read credentials only from environment variables.
@@ -114,6 +118,10 @@ Optional arguments:
   The five most frequent topics are shown. Without it, topics are derived from frequent words and hashtags.
 - `--exclude-post ID`: leave a post off the featured cards while still counting it.
 - `--config work/config.json`: merge presentation settings into `stats.json`.
+- `--include-circle`: opt in to the **Your circle** block. Off by default. The same switch is
+  `include_circle: true` in the config file. Without this flag, `stats.json` contains no circle
+  data and the video omits the scene. Circle stats use handles only: no names, avatars, or extra
+  API calls.
 
 #### Supplying posts from a connector
 
@@ -125,6 +133,10 @@ Save a JSON file as `work/raw/posts.json` with this shape:
   "year": 2026,
   "timezone": "America/Chicago",
   "posts": [],
+  "includes": {
+    "tweets": {},
+    "users": {}
+  },
   "non_reply_ids": null,
   "classification_source": "metadata",
   "coverage": {"complete": true, "year_to_date": false, "warnings": []}
@@ -138,6 +150,18 @@ Include `id`, `created_at`, `text`, `author_id`, `public_metrics`, `referenced_t
 For the most accurate classification, run a second complete search with
 `from:example_user -is:retweet -is:reply` and put every returned ID and edit-history ID in
 `non_reply_ids`. Set `coverage.complete` to false if any page is missing.
+
+The built-in fetcher already stores X API expansions in `includes`. Connector data should do the
+same when **Your circle** is enabled:
+
+- `includes.users`: objects with `id` and `username` for reply targets, mention IDs, and authors of
+  referenced posts.
+- `includes.tweets` (or `includes.posts`): referenced posts with `id` and `author_id`, so quotes and
+  replies can be attributed when the username is not on the user's own post.
+
+`entities.mentions` may include `username` and `id`. Mentions in post text are also counted.
+Without those expansions, unresolved reply and quote targets are skipped and a warning is recorded.
+No extra profile lookups are made.
 
 ### b. DATA CHECK gate — required before rendering
 
@@ -175,6 +199,10 @@ Rerun the check after editing that file.
    - **original + quote + reply must equal total posts.** Monthly counts must also equal the total.
 5. Days, weeks, and hours use the requested timezone. A streak is consecutive local calendar days
    with at least one post or reply. Top posts are ranked by per-post impressions.
+6. **Your circle is optional and off by default.** Enable it only when the user wants those
+   connections shown. When `circle` is present, `data_check.py` verifies handles, per-type counts,
+   totals, the top-5 limit, and that the user's own handle is excluded. When `circle` is absent,
+   the check is unchanged.
 
 ### c. Creative rules — make the user look as cool as possible
 
@@ -217,7 +245,8 @@ Edit `work/stats.json` directly or create a separate configuration based on
   "copy": {
     "intro_kicker": "YOUR YEAR ON X",
     "end_title": "THAT WAS A GREAT YEAR"
-  }
+  },
+  "include_circle": false
 }
 ```
 
@@ -267,13 +296,15 @@ one or two approvals instead of several failed retries. Otherwise render on the 
 
    ```bash
    python3 scripts/review.py --video renders/recap_vertical.mp4 \
-     --beat-map work/audio/beat_map.json --out renders/review/vertical
+     --beat-map work/audio/beat_map.json --stats work/stats.json --out renders/review/vertical
    python3 scripts/review.py --video renders/recap_square.mp4 \
-     --beat-map work/audio/beat_map.json --out renders/review/square
+     --beat-map work/audio/beat_map.json --stats work/stats.json --out renders/review/square
    ```
 
    This captures the drop, every transition, a settled frame from every scene, and sampled beats.
-   It also checks dimensions, duration, and loudness.
+   It also checks dimensions, duration, and loudness. Pass `--stats` so review follows the 10-scene
+   default or the 11-scene cut when circle data is present. If `--stats` is omitted, review looks
+   for `stats.json` beside the working directory.
 
 2. Look at the extracted images and check:
    - no overlapping elements or leftover content from the previous scene;
@@ -304,7 +335,7 @@ one or two approvals instead of several failed retries. Otherwise render on the 
 Send the **vertical MP4 first**, then the **square MP4**.
 Include a short note with the key statistics and the data definitions: which date range and timezone
 were used, whether headline totals came from X Analytics or public post data, that replies are
-included, and that reposts are excluded.
+included, and that reposts are excluded. Say whether the optional circle scene was included.
 Do not post or publish the videos unless the user explicitly asks.
 
 ## Repository layout

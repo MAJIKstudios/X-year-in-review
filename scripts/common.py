@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Shared helpers for the X Year in Review pipeline."""
-import json, os, re, subprocess
+import json, math, os, re, subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -106,3 +106,61 @@ def date_label(d, year=True):
 
 def hour_label(h):
     return f"{(h % 12) or 12} {'AM' if h < 12 else 'PM'}"
+
+SCENE_LABELS = [
+    "intro", "hero_drop", "highlights", "activity", "monthly",
+    "themes", "posts", "milestones", "persona_montage", "outro",
+]
+CIRCLE_SCENE_LABELS = [
+    "intro", "hero_drop", "highlights", "activity", "monthly",
+    "themes", "circle", "posts", "milestones", "persona_montage", "outro",
+]
+
+def circle_accounts(stats):
+    circle = (stats or {}).get("circle")
+    if not isinstance(circle, dict):
+        return []
+    accounts = circle.get("accounts") or []
+    return accounts if isinstance(accounts, list) else []
+
+def circle_enabled(stats):
+    return len(circle_accounts(stats)) > 0
+
+def make_scene_sections(duration, period, drop, labels):
+    """Beat-aligned scene starts. The hero starts exactly at the drop."""
+    n = len(labels)
+    beat_end = duration / period
+    drop_beat = int(round(drop / period))
+    remaining = max(n - 1, int(math.floor(beat_end + 0.05)) - drop_beat)
+    slots = n - 1
+    starts = [0, drop_beat]
+    for i in range(1, slots):
+        raw = drop_beat + remaining * i / slots
+        if n == 10:
+            bar_candidate = drop_beat + 4 * round((raw - drop_beat) / 4)
+            if abs(bar_candidate - raw) < 0.01:
+                b = int(bar_candidate)
+            elif remaining >= 36:
+                b = int(round(bar_candidate))
+            else:
+                b = int(round(raw))
+        else:
+            b = int(round(raw))
+        starts.append(max(starts[-1] + 1, b))
+    return [
+        {"label": labels[i], "beat": int(b), "bar": round(b / 4, 3), "time": round(b * period, 6)}
+        for i, b in enumerate(starts)
+    ]
+
+def beat_map_for_stats(beat_map, stats):
+    """Keep the default 10-scene map unless circle accounts are present."""
+    bm = dict(beat_map)
+    if not circle_enabled(stats):
+        return bm
+    sections = bm.get("sections") or []
+    if len(sections) == 11 and any(s.get("label") == "circle" for s in sections):
+        return bm
+    bm["sections"] = make_scene_sections(
+        float(bm["duration"]), float(bm["beat_period"]), float(bm["drop"]), CIRCLE_SCENE_LABELS
+    )
+    return bm
